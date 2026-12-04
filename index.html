@@ -104,17 +104,19 @@ function collectRecord(existing={}){
 function resetRecordForm(){
  editingRecordId=null;$("save").textContent="この釣行を保存";
  ["wind","depth","temp","memo","markDepth","sonar","pointMemo"].forEach(id=>$(id).value="");
+ $("date").value=new Date().toLocaleDateString("sv-SE");$("pref").value="石川県";updatePlaces();$("place").value="";
  $("tide").value="";$("marks").querySelectorAll(".chip").forEach(b=>b.classList.remove("active"));
  $("methods").querySelectorAll(".chip").forEach(b=>b.classList.remove("active"));
  $("fishRows").innerHTML="";addFishRow();gpsPoints=[];renderGpsPoints();selectedPhoto=null;$("fishPhoto").value="";$("photoPreview").textContent="";
  $("gpsStatus").textContent="位置情報を使って、現在地の緯度・経度を記録できます。";
 }
-
+$("save").onclick=()=>{
  const existing=editingRecordId?data.records.find(r=>r.id===editingRecordId):null;
  const record=collectRecord(existing||{});
  if(!record.id)record.id=String(Date.now())+Math.random().toString(16).slice(2);
  if(existing){data.records=data.records.map(r=>r.id===editingRecordId?record:r)}else{data.records.push(record)}
- saveData();resetRecordForm();renderHistory();alert(existing?"釣行記録を更新しました":"釣行を保存しました");
+ const wasEditing=!!existing;
+ saveData();resetRecordForm();renderHistory();alert(wasEditing?"釣行記録を更新しました":"釣行を保存しました");
 };
 function addFishRow(values={}){const row=document.createElement("div");row.className="fish-row entry";row.innerHTML=`<div class="grid">
 <div style="grid-column:1/-1"><label>タックル</label><select data-tackle><option value="">選択なし</option></select></div>
@@ -141,10 +143,10 @@ function renderTackles(){
 function updateTackleOptions(){document.querySelectorAll("[data-tackle]").forEach(sel=>{const old=sel.value;sel.innerHTML='<option value="">選択なし</option>'+data.tackles.map(t=>'<option value="'+t.id+'">'+t.name+'</option>').join("");if(data.tackles.some(t=>t.id===old))sel.value=old})}
 function clearRodEdit(){editingRodId=null;["rodName","rodLength","rodJig"].forEach(id=>$(id).value="");$("addRod").textContent="ロッドを登録";$("cancelRodEdit").classList.add("hidden")}
 $("cancelRodEdit").onclick=clearRodEdit;
-$("addRod").onclick=()=>{const name=$("rodName").value.trim();if(!name){alert("ロッドの名称を入力してください");return}const item={id:editingRodId||String(Date.now())+Math.random().toString(16).slice(2),name,length:$("rodLength").value.trim(),jig:$("rodJig").value.trim()};if(editingRodId)data.rods=data.rods.map(t=>t.id===editingRodId?item:t);else data.rods.push(item);data.tackles.forEach(t=>{if(t.rodId===item.id){t.rod=item.name;t.name=item.name+" ＋ "+(data.reels.find(x=>x.id===t.reelId)?.name||t.reel||"")}});saveData();clearRodEdit();renderTackles();updateTackleOptions();alert(editingRodId?"ロッドを更新しました":"ロッドを登録しました")};
+$("addRod").onclick=()=>{const name=$("rodName").value.trim();if(!name){alert("ロッドの名称を入力してください");return}const item={id:editingRodId||String(Date.now())+Math.random().toString(16).slice(2),name,length:$("rodLength").value.trim(),jig:$("rodJig").value.trim()};if(editingRodId)data.rods=data.rods.map(t=>t.id===editingRodId?item:t);else data.rods.push(item);data.tackles.forEach(t=>{if(t.rodId===item.id){t.rod=item.name;t.name=item.name+" ＋ "+(data.reels.find(x=>x.id===t.reelId)?.name||t.reel||"")}});const wasEditing=!!editingRodId;saveData();clearRodEdit();renderTackles();updateTackleOptions();alert(wasEditing?"ロッドを更新しました":"ロッドを登録しました")};
 function clearReelEdit(){editingReelId=null;["reelName","reelGear","reelDrag","reelRetrieve"].forEach(id=>$(id).value="");$("addReel").textContent="リールを登録";$("cancelReelEdit").classList.add("hidden")}
 $("cancelReelEdit").onclick=clearReelEdit;
-$("addReel").onclick=()=>{const name=$("reelName").value.trim();if(!name){alert("リールの名称を入力してください");return}const item={id:editingReelId||String(Date.now())+Math.random().toString(16).slice(2),name,gear:$("reelGear").value.trim(),drag:$("reelDrag").value.trim(),retrieve:$("reelRetrieve").value.trim()};if(editingReelId)data.reels=data.reels.map(t=>t.id===editingReelId?item:t);else data.reels.push(item);data.tackles.forEach(t=>{if(t.reelId===item.id){t.reel=item.name;t.name=(data.rods.find(x=>x.id===t.rodId)?.name||t.rod||"")+" ＋ "+item.name}});saveData();clearReelEdit();renderTackles();updateTackleOptions();alert(editingReelId?"リールを更新しました":"リールを登録しました")};
+$("addReel").onclick=()=>{const name=$("reelName").value.trim();if(!name){alert("リールの名称を入力してください");return}const item={id:editingReelId||String(Date.now())+Math.random().toString(16).slice(2),name,gear:$("reelGear").value.trim(),drag:$("reelDrag").value.trim(),retrieve:$("reelRetrieve").value.trim()};if(editingReelId)data.reels=data.reels.map(t=>t.id===editingReelId?item:t);else data.reels.push(item);data.tackles.forEach(t=>{if(t.reelId===item.id){t.reel=item.name;t.name=(data.rods.find(x=>x.id===t.rodId)?.name||t.rod||"")+" ＋ "+item.name}});const wasEditing=!!editingReelId;saveData();clearReelEdit();renderTackles();updateTackleOptions();alert(wasEditing?"リールを更新しました":"リールを登録しました")};
 $("addCombo").onclick=()=>{const rodId=$("comboRod").value,reelId=$("comboReel").value;if(!rodId||!reelId){alert("ロッドとリールの両方を選択してください");return}if(data.tackles.some(t=>t.rodId===rodId&&t.reelId===reelId)){alert("この組み合わせは登録済みです");return}const rod=data.rods.find(t=>t.id===rodId),reel=data.reels.find(t=>t.id===reelId);data.tackles.push({id:String(Date.now())+Math.random().toString(16).slice(2),name:rod.name+" ＋ "+reel.name,rodId,reelId,rod:rod.name,reel:reel.name});saveData();renderTackles();updateTackleOptions();alert("タックルを登録しました")};
 $("comboList").onclick=e=>{const b=e.target.closest("[data-delete-combo]");if(!b)return;if(!confirm("このタックルの組み合わせを削除しますか？"))return;data.tackles=data.tackles.filter(t=>t.id!==b.dataset.deleteCombo);saveData();renderTackles();updateTackleOptions()};
 
@@ -156,7 +158,10 @@ function renderHistory(){
  $("historyList").innerHTML=data.records.slice().reverse().map(r=>{
   const fishes=r.fishes?.length?r.fishes:(r.fish?[{fish:r.fish,count:r.count,size:r.size,weight:r.weight,jig:r.jig||r.lure,bait:r.bait,tackleId:r.tackleId}]:[]);
   const methods=Array.isArray(r.method)?r.method.join("・"):r.method||"";
-  return '<div class="entry"><b>'+r.date+'｜'+(r.pref||"")+' '+(r.place||"釣り場未設定")+'｜'+methods+'</b><br><small>潮回り：'+(r.tide||"未記録")+'／風：'+(r.wind||"—")+'m/s／水深：'+(r.depth||"—")+'m／水温：'+(r.temp||"—")+'℃</small><br><small>魚探反応：'+((r.marks||[]).join("・")||"なし")+' '+(r.sonar||"")+'</small><br><b>釣果</b><br>'+(fishes.length?fishes.map(f=>(f.fish||"魚種未入力")+' '+(f.count||"—")+'匹 '+(f.size?"最大"+f.size+"cm ":"")+(f.weight?f.weight+"g ":"")+(f.jig?"／ジグ："+f.jig+" ":"")+(f.bait?"／エサ："+f.bait:"")).join("<br>"):"釣果記録なし")+'<br><small>メモ：'+(r.memo||"なし")+'</small>'+(r.gpsPoints||[]).length?'<br><small>GPS：'+r.gpsPoints.map(p=>p.type+" "+Number(p.lat).toFixed(5)+", "+Number(p.lon).toFixed(5)+(p.memo?"／"+p.memo:"")).join("；")+'</small>':""+(r.photoData?'<br><img src="'+r.photoData+'" alt="釣果写真" style="max-width:100%;max-height:220px;border-radius:10px;margin-top:8px">':"")+'<br><button class="secondary" data-edit-record="'+r.id+'">編集</button><button class="secondary" data-delete-record="'+r.id+'">削除</button></div>';
+  const gps=(r.gpsPoints||[]).length?'<br><small>GPS：'+r.gpsPoints.map(p=>p.type+" "+Number(p.lat).toFixed(5)+", "+Number(p.lon).toFixed(5)+(p.memo?"／"+p.memo:"")).join("；")+'</small>':"";
+  const photo=r.photoData?'<br><img src="'+r.photoData+'" alt="釣果写真" style="max-width:100%;max-height:220px;border-radius:10px;margin-top:8px">':"";
+  const catchText=fishes.length?fishes.map(f=>(f.fish||"魚種未入力")+' '+(f.count||"—")+'匹 '+(f.size?"最大"+f.size+"cm ":"")+(f.weight?f.weight+"g ":"")+(f.jig?"／ジグ："+f.jig+" ":"")+(f.bait?"／エサ："+f.bait:"")).join("<br>"):"釣果記録なし";
+  return '<div class="entry"><b>'+r.date+'｜'+(r.pref||"")+' '+(r.place||"釣り場未設定")+'｜'+methods+'</b><br><small>潮回り：'+(r.tide||"未記録")+'／風：'+(r.wind||"—")+'m/s／水深：'+(r.depth||"—")+'m／水温：'+(r.temp||"—")+'℃</small><br><small>魚探反応：'+((r.marks||[]).join("・")||"なし")+' '+(r.sonar||"")+'</small><br><b>釣果</b><br>'+catchText+'<br><small>メモ：'+(r.memo||"なし")+'</small>'+gps+photo+'<br><button class="secondary" data-edit-record="'+r.id+'">編集</button><button class="secondary" data-delete-record="'+r.id+'">削除</button></div>';
  }).join("")||"記録はまだありません。";
 }
 function editRecord(id){
