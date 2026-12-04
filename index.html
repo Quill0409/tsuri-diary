@@ -34,6 +34,12 @@ input,select,textarea{width:100%;padding:11px;border:1px solid #cbd9dc;border-ra
 <section class="panel"><h2>① 釣行情報</h2>
 <div class="grid">
 <div><label>日付</label><input id="date" type="date"></div>
+<div style="grid-column:1/-1;background:#edf5f5;border-radius:12px;padding:12px" id="tideBox">
+<b>🌊 潮汐情報（石川県・七尾）</b>
+<div id="tideStatus" class="hint" style="margin-top:6px">潮汐情報を取得しています…</div>
+<div id="tideDetails" class="stat" style="margin-top:8px"></div>
+<div class="hint" style="margin-top:7px">気象庁の潮位表推算値。釣り場によって時刻・潮位は異なります。<a id="tideSource" href="https://japantide.com/ishikawa/七尾/" target="_blank" rel="noopener">七尾の潮見表</a></div>
+</div>
 <div style="grid-column:1/-1"><label>釣り方（複数選択可）</label><div class="chips" id="methods"><button type="button" class="chip" data-v="ジギング">ジギング</button><button type="button" class="chip" data-v="タイラバ">タイラバ</button><button type="button" class="chip" data-v="バチコン">バチコン</button><button type="button" class="chip" data-v="ティップラン">ティップラン</button><button type="button" class="chip" data-v="アジング">アジング</button><button type="button" class="chip" data-v="エサ">エサ</button><button type="button" class="chip" data-v="その他">その他</button></div></div>
 <div><label>都道府県</label><select id="pref"></select></div>
 <div><label>釣り場</label><select id="place"><option value="">釣り場を選択</option></select></div>
@@ -66,6 +72,45 @@ async function compressPhoto(file){return new Promise((resolve,reject)=>{const i
 $("fishPhoto").onchange=async e=>{const file=e.target.files[0];if(!file){selectedPhoto=null;$("photoPreview").textContent="";return}try{selectedPhoto=await compressPhoto(file);$("photoPreview").textContent="写真を選択しました"}catch{alert("写真を読み込めませんでした")}};
 function fillPrefs(id){$(id).innerHTML=prefs.map(p=>`<option ${p==="石川県"?"selected":""}>${p}</option>`).join("")}
 fillPrefs("pref");fillPrefs("newPref");$("date").value=new Date().toLocaleDateString("sv-SE");
+const TIDE_API="https://japantide.com/api/石川県/七尾.json";
+function parseTidePayload(payload,date){
+ const out={phase:"",high:[],low:[]};
+ function add(kind,time,height){const m=String(time||"").match(/(?:[01]?\d|2[0-3]):[0-5]\d/);if(!m)return;const a=kind==="high"?out.high:out.low;if(!a.some(x=>x.time===m[0]))a.push({time:m[0],height:height??""})}
+ function walk(n,d="",kind="",depth=0){
+  if(!n||depth>14)return;
+  if(Array.isArray(n)){n.forEach(x=>walk(x,d,kind,depth+1));return}
+  if(typeof n!=="object")return;
+  let nd=d;
+  for(const [k,v] of Object.entries(n)){if(/^(date|day|ymd|日付)$/i.test(k)&&typeof v==="string"&&/^\d{4}-\d{2}-\d{2}/.test(v))nd=v.slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(k))nd=k}
+  if(nd&&nd!==date)return;
+  for(const [k,v] of Object.entries(n)){
+   if(typeof v==="string"&&/(潮名|潮回り|tide.?name|phase)/i.test(k)){const m=v.match(/大潮|中潮|小潮|長潮|若潮/);if(m)out.phase=m[0]}
+   if(/(high|満潮)/i.test(k)){if(typeof v==="string")add("high",v);else walk(v,nd,"high",depth+1)}
+   if(/(low|干潮)/i.test(k)){if(typeof v==="string")add("low",v);else walk(v,nd,"low",depth+1)}
+  }
+  const typ=String(n.type||n.kind||n.event||n.name||n.label||kind||"");
+  const tm=n.time||n.at||n.datetime||n.時刻;
+  if(tm&&/(high|満潮)/i.test(typ))add("high",tm,n.height??n.level??n.cm??n.潮位);
+  if(tm&&/(low|干潮)/i.test(typ))add("low",tm,n.height??n.level??n.cm??n.潮位);
+  for(const [k,v] of Object.entries(n)){if(v&&typeof v==="object")walk(v,nd,kind,depth+1);else if(typeof v==="string"&&/(大潮|中潮|小潮|長潮|若潮)/.test(v)&&/(潮|tide|phase|name)/i.test(k))out.phase=v.match(/大潮|中潮|小潮|長潮|若潮/)[0]}
+ }
+ walk(payload);
+ out.high.sort((a,b)=>a.time.localeCompare(b.time));out.low.sort((a,b)=>a.time.localeCompare(b.time));return out;
+}
+function tideText(a){return a.length?a.map(x=>x.time+(x.height!==""?"（"+x.height+"cm）":"")).join("・"):"—"}
+async function loadTide(){
+ const date=$("date").value;if(!date)return;
+ $("tideStatus").textContent="七尾の潮汐情報を取得しています…";$("tideDetails").innerHTML="";
+ $("tideSource").href="https://japantide.com/ishikawa/七尾/"+date+"/";
+ try{
+  const res=await fetch(TIDE_API,{cache:"no-store"});if(!res.ok)throw new Error("HTTP "+res.status);
+  const tide=parseTidePayload(await res.json(),date);
+  if(!tide.phase&&!tide.high.length&&!tide.low.length)throw new Error("該当日のデータなし");
+  $("tideStatus").textContent=(tide.phase?"潮回り："+tide.phase+"　":"")+"七尾（気象庁推算値）";
+  $("tideDetails").innerHTML="<span>満潮："+tideText(tide.high)+"</span><span>干潮："+tideText(tide.low)+"</span>";
+ }catch(e){$("tideStatus").textContent="自動取得できませんでした。下の潮見表で日付を確認してください。"}
+}
+$("date").addEventListener("change",loadTide);loadTide();
 function updatePlaces(){let list=data.places.filter(p=>p.pref===$("pref").value);$("place").innerHTML='<option value="">釣り場を選択</option>'+list.map(p=>`<option>${p.name}</option>`).join("");$("placeList").innerHTML=data.places.length?data.places.map(p=>`<div class="entry"><b>${p.pref}｜${p.name}</b><br><small>${p.kind}</small></div>`).join(""):"まだ登録されていません。"}
 $("pref").onchange=updatePlaces;
 $("marks").onclick=e=>{let b=e.target.closest("button");if(b)b.classList.toggle("active")};
