@@ -38,7 +38,7 @@ input,select,textarea{width:100%;padding:11px;border:1px solid #cbd9dc;border-ra
 <b>🌊 潮汐情報（石川県・七尾）</b>
 <div id="tideStatus" class="hint" style="margin-top:6px">潮汐情報を取得しています…</div>
 <div id="tideDetails" class="stat" style="margin-top:8px"></div>
-<div class="hint" style="margin-top:7px">気象庁の潮位表推算値。釣り場によって時刻・潮位は異なります。<a id="tideSource" href="https://japantide.com/ishikawa/七尾/" target="_blank" rel="noopener">七尾の潮見表</a></div>
+<div class="hint" style="margin-top:7px">七尾の潮位予測は気象庁の公式潮位表を参照します。七尾は潮位の高さ（cm）が掲載されない地点ですが、満潮・干潮時刻は確認できます。<a id="tideSource" href="https://www.data.jma.go.jp/kaiyou/db/tide/suisan/suisan.php?stn=XO" target="_blank" rel="noopener">気象庁・七尾の潮位表を開く</a></div>
 </div>
 <div style="grid-column:1/-1"><label>釣り方（複数選択可）</label><div class="chips" id="methods"><button type="button" class="chip" data-v="ジギング">ジギング</button><button type="button" class="chip" data-v="タイラバ">タイラバ</button><button type="button" class="chip" data-v="バチコン">バチコン</button><button type="button" class="chip" data-v="ティップラン">ティップラン</button><button type="button" class="chip" data-v="アジング">アジング</button><button type="button" class="chip" data-v="エサ">エサ</button><button type="button" class="chip" data-v="その他">その他</button></div></div>
 <div><label>都道府県</label><select id="pref"></select></div>
@@ -59,7 +59,12 @@ input,select,textarea{width:100%;padding:11px;border:1px solid #cbd9dc;border-ra
 <label>都道府県</label><select id="newPref"></select><label>釣り場名</label><input id="newName">
 <label>種類</label><select id="kind"><option>船</option><option>堤防</option><option>磯</option><option>サーフ</option><option>河川</option><option>湖</option><option>その他</option></select><button class="primary" id="addPlace">釣り場を登録</button></section><section class="panel"><h2>登録済みの釣り場</h2><div id="placeList" class="hint">まだ登録されていません。</div></section></main>
 
-<main id="tackles" class="hidden"><section class="panel"><h2>タックル管理</h2><div class="chips"><button type="button" class="chip active" data-gear-tab="rods">ロッド</button><button type="button" class="chip" data-gear-tab="reels">リール</button></div><div id="rodPanel"><h2 style="margin-top:14px">ロッド登録</h2><label>名称</label><input id="rodName" placeholder="ロッド名・型番"><div class="grid"><div><label>長さ</label><input id="rodLength" placeholder="例：6.8ft"></div><div><label>ジグウェイト</label><input id="rodJig" placeholder="例：MAX 120g"></div></div><button class="primary" id="addRod">ロッドを登録</button><h2 style="margin-top:20px">登録済みロッド</h2><div id="rodList" class="hint">まだ登録されていません。</div></div><div id="reelPanel" class="hidden"><h2 style="margin-top:14px">リール登録</h2><label>名称</label><input id="reelName" placeholder="リール名・型番"><div class="grid"><div><label>ギア比</label><input id="reelGear" placeholder="例：6.2:1"></div><div><label>ドラグ</label><input id="reelDrag" placeholder="例：9kg"></div><div><label>巻上長</label><input id="reelRetrieve" placeholder="例：98cm"></div></div><button class="primary" id="addReel">リールを登録</button><h2 style="margin-top:20px">登録済みリール</h2><div id="reelList" class="hint">まだ登録されていません。</div></div></section></main>
+<main id="tackles" class="hidden"><section class="panel"><h2>タックル管理</h2><div class="chips"><button type="button" class="chip active" data-gear-tab="rods">ロッド</button><button type="button" class="chip" data-gear-tab="reels">リール</button></div><div id="rodPanel"><h2 style="margin-top:14px">ロッド登録</h2><label>名称</label><input id="rodName" placeholder="ロッド名・型番"><div class="grid"><div><label>長さ</label><input id="rodLength" placeholder="例：6.8ft"></div><div><label>ジグウェイト</label><input id="rodJig" placeholder="例：MAX 120g"></div></div><button class="primary" id="addRod">ロッドを登録</button><h2 style="margin-top:20px">登録済みロッド</h2><div id="rodList" class="hint">まだ登録されていません。</div></div><div id="reelPanel" class="hidden"><h2 style="margin-top:14px">リール登録</h2><label>名称</label><input id="reelName" placeholder="リール名・型番"><div class="grid"><div><label>ギア比</label><input id="reelGear" placeholder="例：6.2:1"></div><div><label>ドラグ</label><input id="reelDrag" placeholder="例：9kg"></div><div><label>巻上長</label><input id="reelRetrieve" placeholder="例：98cm"></div></div><button class="primary" id="addReel">リールを登録</button><h2 style="margin-top:20px">登録済みリール</h2><div id="reelList" class="hint">まだ登録されていません。</div></div></section>
+<section class="panel"><h2>タックルの組み合わせ登録</h2><p class="hint">登録済みのロッドとリールを組み合わせて、釣果入力で選べるようにします。</p>
+<label>ロッド</label><select id="comboRod"><option value="">ロッドを選択</option></select>
+<label>リール</label><select id="comboReel"><option value="">リールを選択</option></select>
+<button class="primary" id="addCombo">この組み合わせを登録</button>
+<h2 style="margin-top:20px">登録済みタックル</h2><div id="comboList" class="hint">まだ登録されていません。</div></section></main>
 <main id="history" class="hidden"><section class="panel"><h2>釣行履歴</h2><div id="stats" class="stat"></div><div id="historyList"></div></section></main>
 <main id="backup" class="hidden"><section class="panel"><h2>データのバックアップ</h2><p class="hint">記録はこのブラウザ内に保存されます。端末変更・ブラウザデータ消去に備えて定期的に保存してください。</p><button class="secondary" id="exportJson">JSONで保存</button><button class="secondary" id="exportCsv">釣行記録をCSV保存</button><button class="secondary" id="importBtn">バックアップを読み込む</button><input id="importFile" type="file" accept=".json,application/json" class="hidden"><p class="hint">ポイントの座標・釣果データは公開されません。この試作版は端末内保存です。</p></section></main>
 <script>
@@ -72,45 +77,16 @@ async function compressPhoto(file){return new Promise((resolve,reject)=>{const i
 $("fishPhoto").onchange=async e=>{const file=e.target.files[0];if(!file){selectedPhoto=null;$("photoPreview").textContent="";return}try{selectedPhoto=await compressPhoto(file);$("photoPreview").textContent="写真を選択しました"}catch{alert("写真を読み込めませんでした")}};
 function fillPrefs(id){$(id).innerHTML=prefs.map(p=>`<option ${p==="石川県"?"selected":""}>${p}</option>`).join("")}
 fillPrefs("pref");fillPrefs("newPref");$("date").value=new Date().toLocaleDateString("sv-SE");
-const TIDE_API="https://japantide.com/api/石川県/七尾.json";
-function parseTidePayload(payload,date){
- const out={phase:"",high:[],low:[]};
- function add(kind,time,height){const m=String(time||"").match(/(?:[01]?\d|2[0-3]):[0-5]\d/);if(!m)return;const a=kind==="high"?out.high:out.low;if(!a.some(x=>x.time===m[0]))a.push({time:m[0],height:height??""})}
- function walk(n,d="",kind="",depth=0){
-  if(!n||depth>14)return;
-  if(Array.isArray(n)){n.forEach(x=>walk(x,d,kind,depth+1));return}
-  if(typeof n!=="object")return;
-  let nd=d;
-  for(const [k,v] of Object.entries(n)){if(/^(date|day|ymd|日付)$/i.test(k)&&typeof v==="string"&&/^\d{4}-\d{2}-\d{2}/.test(v))nd=v.slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(k))nd=k}
-  if(nd&&nd!==date)return;
-  for(const [k,v] of Object.entries(n)){
-   if(typeof v==="string"&&/(潮名|潮回り|tide.?name|phase)/i.test(k)){const m=v.match(/大潮|中潮|小潮|長潮|若潮/);if(m)out.phase=m[0]}
-   if(/(high|満潮)/i.test(k)){if(typeof v==="string")add("high",v);else walk(v,nd,"high",depth+1)}
-   if(/(low|干潮)/i.test(k)){if(typeof v==="string")add("low",v);else walk(v,nd,"low",depth+1)}
-  }
-  const typ=String(n.type||n.kind||n.event||n.name||n.label||kind||"");
-  const tm=n.time||n.at||n.datetime||n.時刻;
-  if(tm&&/(high|満潮)/i.test(typ))add("high",tm,n.height??n.level??n.cm??n.潮位);
-  if(tm&&/(low|干潮)/i.test(typ))add("low",tm,n.height??n.level??n.cm??n.潮位);
-  for(const [k,v] of Object.entries(n)){if(v&&typeof v==="object")walk(v,nd,kind,depth+1);else if(typeof v==="string"&&/(大潮|中潮|小潮|長潮|若潮)/.test(v)&&/(潮|tide|phase|name)/i.test(k))out.phase=v.match(/大潮|中潮|小潮|長潮|若潮/)[0]}
- }
- walk(payload);
- out.high.sort((a,b)=>a.time.localeCompare(b.time));out.low.sort((a,b)=>a.time.localeCompare(b.time));return out;
+function updateTideLink(){
+ const d=new Date(($("date").value||new Date().toLocaleDateString("sv-SE"))+"T00:00:00");
+ const end=new Date(d);end.setDate(end.getDate()+14);
+ const pad=n=>String(n).padStart(2,"0");
+ const url="https://www.data.jma.go.jp/kaiyou/db/tide/suisan/suisan.php?LV=DL&S_HILO=on&de="+pad(end.getDate())+"&ds="+pad(d.getDate())+"&me="+pad(end.getMonth()+1)+"&ms="+pad(d.getMonth()+1)+"&stn=XO&ye="+end.getFullYear()+"&ys="+d.getFullYear();
+ $("tideSource").href=url;
+ $("tideStatus").textContent="七尾の満潮・干潮時刻は気象庁の公式潮位表で確認できます。";
+ $("tideDetails").innerHTML="";
 }
-function tideText(a){return a.length?a.map(x=>x.time+(x.height!==""?"（"+x.height+"cm）":"")).join("・"):"—"}
-async function loadTide(){
- const date=$("date").value;if(!date)return;
- $("tideStatus").textContent="七尾の潮汐情報を取得しています…";$("tideDetails").innerHTML="";
- $("tideSource").href="https://japantide.com/ishikawa/七尾/"+date+"/";
- try{
-  const res=await fetch(TIDE_API,{cache:"no-store"});if(!res.ok)throw new Error("HTTP "+res.status);
-  const tide=parseTidePayload(await res.json(),date);
-  if(!tide.phase&&!tide.high.length&&!tide.low.length)throw new Error("該当日のデータなし");
-  $("tideStatus").textContent=(tide.phase?"潮回り："+tide.phase+"　":"")+"七尾（気象庁推算値）";
-  $("tideDetails").innerHTML="<span>満潮："+tideText(tide.high)+"</span><span>干潮："+tideText(tide.low)+"</span>";
- }catch(e){$("tideStatus").textContent="自動取得できませんでした。下の潮見表で日付を確認してください。"}
-}
-$("date").addEventListener("change",loadTide);loadTide();
+$("date").addEventListener("change",updateTideLink);updateTideLink();
 function updatePlaces(){let list=data.places.filter(p=>p.pref===$("pref").value);$("place").innerHTML='<option value="">釣り場を選択</option>'+list.map(p=>`<option>${p.name}</option>`).join("");$("placeList").innerHTML=data.places.length?data.places.map(p=>`<div class="entry"><b>${p.pref}｜${p.name}</b><br><small>${p.kind}</small></div>`).join(""):"まだ登録されていません。"}
 $("pref").onchange=updatePlaces;
 $("marks").onclick=e=>{let b=e.target.closest("button");if(b)b.classList.toggle("active")};
@@ -119,13 +95,35 @@ $("addPlace").onclick=()=>{let name=$("newName").value.trim();if(!name){alert("�
 $("addGpsPoint").onclick=()=>{if(!navigator.geolocation){$("gpsStatus").textContent="この端末・ブラウザでは位置情報を利用できません。";return}$("gpsStatus").textContent="現在地を取得しています…";navigator.geolocation.getCurrentPosition(pos=>{const p={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,type:$("pointType").value,memo:$("pointMemo").value.trim(),time:new Date().toISOString()};gpsPoints.push(p);$("pointMemo").value="";renderGpsPoints();$("gpsStatus").textContent=`ポイントを登録しました（誤差の目安：約${Math.round(p.accuracy)}m）`},err=>{$("gpsStatus").textContent=err.code===1?"位置情報の使用が許可されていません。ブラウザの設定で位置情報を許可してください。":"現在地を取得できませんでした。空が開けた場所でもう一度お試しください。"},{enableHighAccuracy:true,timeout:20000,maximumAge:0})};
 function renderGpsPoints(){$("gpsPointList").innerHTML=gpsPoints.length?gpsPoints.map((p,i)=>`<div class="entry">📍 <b>${p.type}</b>　${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}<br><small>位置精度の目安：約${Math.round(p.accuracy)}m ${p.memo||""}</small> <button type="button" class="secondary" data-remove-gps="${i}">削除</button></div>`).join(""):"登録したGPSポイントはありません。"}
 $("gpsPointList").onclick=e=>{const b=e.target.closest("[data-remove-gps]");if(b){gpsPoints.splice(Number(b.dataset.removeGps),1);renderGpsPoints()}};
-$("save").onclick=()=>{let marks=[...document.querySelectorAll("#marks .active")].map(b=>b.dataset.v);const fishes=[...$("fishRows").querySelectorAll(".fish-row")].map(row=>({fish:row.querySelector("[data-fish]").value.trim(),count:row.querySelector("[data-count]").value,size:row.querySelector("[data-size]").value,weight:row.querySelector("[data-weight]").value,lure:row.querySelector("[data-lure]").value,rodId:row.querySelector("[data-rod]").value,reelId:row.querySelector("[data-reel]").value,tackleId:row.querySelector("[data-rod]").value||row.querySelector("[data-reel]").value})).filter(f=>f.fish);data.records.push({id:String(Date.now())+Math.random().toString(16).slice(2),fishes,gpsPoints:gpsPoints.slice(),photoData:selectedPhoto||"",date:$("date").value,method:[...document.querySelectorAll("#methods .active")].map(b=>b.dataset.v),pref:$("pref").value,place:$("place").value,wind:$("wind").value,depth:$("depth").value,temp:$("temp").value,memo:$("memo").value,marks,markDepth:$("markDepth").value,sonar:$("sonar").value,fish:fishes[0]?.fish||"",count:fishes[0]?.count||"",size:fishes[0]?.size||"",weight:fishes[0]?.weight||"",tackleId:fishes[0]?.tackleId||"",lure:fishes[0]?.lure||""});saveData();selectedPhoto=null;gpsPoints=[];renderGpsPoints();$("gpsStatus").textContent="位置情報を使って、現在地の緯度・経度を記録できます。";$("fishPhoto").value="";$("photoPreview").textContent="";$("fishRows").innerHTML="";addFishRow();renderHistory();alert("釣行を保存しました")};
-function addFishRow(values={}){const row=document.createElement("div");row.className="fish-row entry";row.innerHTML=`<div class="grid"><div><label>魚種</label><input data-fish placeholder="例：アジ"></div><div><label>匹数</label><input data-count type="number" min="0"></div><div><label>サイズ</label><div class="unit-field"><input data-size type="number"><span>cm</span></div></div><div><label>重量</label><div class="unit-field"><input data-weight type="number" step=".1" min="0"><span>g</span></div></div><div><label>ルアー・仕掛け</label><input data-lure></div><div><label>ロッド</label><select data-rod><option value="">選択なし</option></select></div><div><label>リール</label><select data-reel><option value="">選択なし</option></select></div></div><button type="button" class="secondary" data-remove-fish>この魚種欄を削除</button>`;row.querySelector("[data-fish]").value=values.fish||"";row.querySelector("[data-count]").value=values.count||"";row.querySelector("[data-size]").value=values.size||"";row.querySelector("[data-weight]").value=values.weight||"";row.querySelector("[data-lure]").value=values.lure||"";const rod=row.querySelector("[data-rod]"),reel=row.querySelector("[data-reel]");rod.innerHTML='<option value="">選択なし</option>'+data.rods.map(t=>'<option value="'+t.id+'">'+t.name+'</option>').join("");reel.innerHTML='<option value="">選択なし</option>'+data.reels.map(t=>'<option value="'+t.id+'">'+t.name+'</option>').join("");rod.value=values.rodId||"";reel.value=values.reelId||"";$("fishRows").appendChild(row)}$("addFish").onclick=()=>addFishRow();$("fishRows").addEventListener("input",e=>{if(e.target.matches("[data-fish]")&&e.target.value.trim()&&e.target.closest(".fish-row")===$("fishRows").lastElementChild)addFishRow()});$("fishRows").onclick=e=>{const b=e.target.closest("[data-remove-fish]");if(b){b.closest(".fish-row").remove();if(!$("fishRows").children.length)addFishRow()}};addFishRow();
-function tackleLabel(t){return [t.rod,t.reel,t.line,t.leader].filter(Boolean).join("／")||t.name||"旧タックル情報"}
-function renderTackles(){$("rodList").innerHTML=data.rods.length?data.rods.map(t=>'<div class="entry"><b>'+t.name+'</b><br><small>長さ：'+(t.length||"—")+'／ジグウェイト：'+(t.jig||"—")+'</small><br><button class="secondary" data-delete-rod="'+t.id+'">削除</button></div>').join(""):"まだ登録されていません。";$("reelList").innerHTML=data.reels.length?data.reels.map(t=>'<div class="entry"><b>'+t.name+'</b><br><small>ギア比：'+(t.gear||"—")+'／ドラグ：'+(t.drag||"—")+'／巻上長：'+(t.retrieve||"—")+'</small><br><button class="secondary" data-delete-reel="'+t.id+'">削除</button></div>').join(""):"まだ登録されていません。"}
-function updateTackleOptions(){document.querySelectorAll("[data-rod]").forEach(s=>{const old=s.value;s.innerHTML='<option value="">選択なし</option>'+data.rods.map(t=>'<option value="'+t.id+'">'+t.name+'</option>').join("");if(data.rods.some(t=>t.id===old))s.value=old});document.querySelectorAll("[data-reel]").forEach(s=>{const old=s.value;s.innerHTML='<option value="">選択なし</option>'+data.reels.map(t=>'<option value="'+t.id+'">'+t.name+'</option>').join("");if(data.reels.some(t=>t.id===old))s.value=old})}
+$("save").onclick=()=>{let marks=[...document.querySelectorAll("#marks .active")].map(b=>b.dataset.v);const fishes=[...$("fishRows").querySelectorAll(".fish-row")].map(row=>({fish:row.querySelector("[data-fish]").value.trim(),count:row.querySelector("[data-count]").value,size:row.querySelector("[data-size]").value,weight:row.querySelector("[data-weight]").value,lure:row.querySelector("[data-lure]").value,tackleId:row.querySelector("[data-tackle]").value})).filter(f=>f.fish);data.records.push({id:String(Date.now())+Math.random().toString(16).slice(2),fishes,gpsPoints:gpsPoints.slice(),photoData:selectedPhoto||"",date:$("date").value,method:[...document.querySelectorAll("#methods .active")].map(b=>b.dataset.v),pref:$("pref").value,place:$("place").value,wind:$("wind").value,depth:$("depth").value,temp:$("temp").value,memo:$("memo").value,marks,markDepth:$("markDepth").value,sonar:$("sonar").value,fish:fishes[0]?.fish||"",count:fishes[0]?.count||"",size:fishes[0]?.size||"",weight:fishes[0]?.weight||"",tackleId:fishes[0]?.tackleId||"",lure:fishes[0]?.lure||""});saveData();selectedPhoto=null;gpsPoints=[];renderGpsPoints();$("gpsStatus").textContent="位置情報を使って、現在地の緯度・経度を記録できます。";$("fishPhoto").value="";$("photoPreview").textContent="";$("fishRows").innerHTML="";addFishRow();renderHistory();alert("釣行を保存しました")};
+function addFishRow(values={}){const row=document.createElement("div");row.className="fish-row entry";row.innerHTML=\`<div class="grid">
+<div style="grid-column:1/-1"><label>タックル</label><select data-tackle><option value="">選択なし</option></select></div>
+<div><label>ジグ・エサ</label><input data-lure placeholder="例：TG 80g／オキアミ"></div>
+<div><label>魚種</label><input data-fish placeholder="例：アジ"></div>
+<div><label>匹数</label><input data-count type="number" min="0"></div>
+<div><label>サイズ</label><div class="unit-field"><input data-size type="number"><span>cm</span></div></div>
+<div><label>重さ</label><div class="unit-field"><input data-weight type="number" step=".1" min="0"><span>g</span></div></div>
+</div><button type="button" class="secondary" data-remove-fish>この魚種欄を削除</button>\`;
+row.querySelector("[data-fish]").value=values.fish||"";row.querySelector("[data-count]").value=values.count||"";row.querySelector("[data-size]").value=values.size||"";row.querySelector("[data-weight]").value=values.weight||"";row.querySelector("[data-lure]").value=values.lure||"";
+const sel=row.querySelector("[data-tackle]");sel.innerHTML='<option value="">選択なし</option>'+data.tackles.map(t=>'<option value="'+t.id+'">'+t.name+'</option>').join("");sel.value=values.comboId||values.tackleId||"";
+$("fishRows").appendChild(row)}
+$("addFish").onclick=()=>addFishRow();
+$("fishRows").addEventListener("input",e=>{if(e.target.matches("[data-fish]")&&e.target.value.trim()&&e.target.closest(".fish-row")===$("fishRows").lastElementChild)addFishRow()});
+$("fishRows").onclick=e=>{const b=e.target.closest("[data-remove-fish]");if(b){b.closest(".fish-row").remove();if(!$("fishRows").children.length)addFishRow()}};
+function tackleLabel(t){return t.name||[t.rod,t.reel,t.line,t.leader].filter(Boolean).join("／")||"旧タックル情報"}
+function renderTackles(){
+ $("rodList").innerHTML=data.rods.length?data.rods.map(t=>'<div class="entry"><b>'+t.name+'</b><br><small>長さ：'+(t.length||"—")+'／ジグウェイト：'+(t.jig||"—")+'</small><br><button class="secondary" data-delete-rod="'+t.id+'">削除</button></div>').join(""):"まだ登録されていません。";
+ $("reelList").innerHTML=data.reels.length?data.reels.map(t=>'<div class="entry"><b>'+t.name+'</b><br><small>ギア比：'+(t.gear||"—")+'／ドラグ：'+(t.drag||"—")+'／巻上長：'+(t.retrieve||"—")+'</small><br><button class="secondary" data-delete-reel="'+t.id+'">削除</button></div>').join(""):"まだ登録されていません。";
+ $("comboRod").innerHTML='<option value="">ロッドを選択</option>'+data.rods.map(t=>'<option value="'+t.id+'">'+t.name+'</option>').join("");
+ $("comboReel").innerHTML='<option value="">リールを選択</option>'+data.reels.map(t=>'<option value="'+t.id+'">'+t.name+'</option>').join("");
+ $("comboList").innerHTML=data.tackles.length?data.tackles.map(t=>'<div class="entry"><b>'+t.name+'</b><br><small>ロッド：'+(data.rods.find(x=>x.id===t.rodId)?.name||"未登録")+'／リール：'+(data.reels.find(x=>x.id===t.reelId)?.name||"未登録")+'</small><br><button class="secondary" data-delete-combo="'+t.id+'">削除</button></div>').join(""):"まだ登録されていません。";
+}
+function updateTackleOptions(){document.querySelectorAll("[data-tackle]").forEach(sel=>{const old=sel.value;sel.innerHTML='<option value="">選択なし</option>'+data.tackles.map(t=>'<option value="'+t.id+'">'+t.name+'</option>').join("");if(data.tackles.some(t=>t.id===old))sel.value=old})}
 $("addRod").onclick=()=>{const name=$("rodName").value.trim();if(!name){alert("ロッドの名称を入力してください");return}data.rods.push({id:String(Date.now())+Math.random().toString(16).slice(2),name,length:$("rodLength").value.trim(),jig:$("rodJig").value.trim()});saveData();["rodName","rodLength","rodJig"].forEach(id=>$(id).value="");renderTackles();updateTackleOptions();alert("ロッドを登録しました")};
 $("addReel").onclick=()=>{const name=$("reelName").value.trim();if(!name){alert("リールの名称を入力してください");return}data.reels.push({id:String(Date.now())+Math.random().toString(16).slice(2),name,gear:$("reelGear").value.trim(),drag:$("reelDrag").value.trim(),retrieve:$("reelRetrieve").value.trim()});saveData();["reelName","reelGear","reelDrag","reelRetrieve"].forEach(id=>$(id).value="");renderTackles();updateTackleOptions();alert("リールを登録しました")};
+$("addCombo").onclick=()=>{const rodId=$("comboRod").value,reelId=$("comboReel").value;if(!rodId||!reelId){alert("ロッドとリールの両方を選択してください");return}if(data.tackles.some(t=>t.rodId===rodId&&t.reelId===reelId)){alert("この組み合わせは登録済みです");return}const rod=data.rods.find(t=>t.id===rodId),reel=data.reels.find(t=>t.id===reelId);data.tackles.push({id:String(Date.now())+Math.random().toString(16).slice(2),name:rod.name+" ＋ "+reel.name,rodId,reelId,rod:rod.name,reel:reel.name});saveData();renderTackles();updateTackleOptions();alert("タックルを登録しました")};
+$("comboList").onclick=e=>{const b=e.target.closest("[data-delete-combo]");if(!b)return;if(!confirm("このタックルの組み合わせを削除しますか？"))return;data.tackles=data.tackles.filter(t=>t.id!==b.dataset.deleteCombo);saveData();renderTackles();updateTackleOptions()};
+
 $("rodList").onclick=e=>{const b=e.target.closest("[data-delete-rod]");if(!b)return;if(!confirm("このロッドを削除しますか？"))return;data.rods=data.rods.filter(t=>t.id!==b.dataset.deleteRod);saveData();renderTackles();updateTackleOptions()};
 $("reelList").onclick=e=>{const b=e.target.closest("[data-delete-reel]");if(!b)return;if(!confirm("このリールを削除しますか？"))return;data.reels=data.reels.filter(t=>t.id!==b.dataset.deleteReel);saveData();renderTackles();updateTackleOptions()};
 document.querySelectorAll("[data-gear-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-gear-tab]").forEach(x=>x.classList.toggle("active",x===b));$("rodPanel").classList.toggle("hidden",b.dataset.gearTab!=="rods");$("reelPanel").classList.toggle("hidden",b.dataset.gearTab!=="reels")});
