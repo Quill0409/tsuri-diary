@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123f49"><meta name="description" content="全国の釣り場・釣行・魚探反応・釣果を自分の端末に記録する釣り日記">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<title>釣り日記</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;color:#19343b;background:#f1f6f6}
+*{box-sizing:border-box}body{margin:0 auto;max-width:760px;padding:14px}
+header{background:#123f49;color:white;border-radius:18px;padding:20px;margin-bottom:14px}
+header h1{margin:0;font-size:25px}header p{margin:5px 0 0;color:#d1e6e7;font-size:13px}
+nav{display:flex;gap:7px;overflow:auto;margin:12px 0}
+nav button,.chip,button{font:inherit;cursor:pointer}
+nav button{border:1px solid #c5d7d9;background:white;border-radius:999px;padding:9px 13px;white-space:nowrap}
+nav button.active,.chip.active{background:#d7eeee;border-color:#39848a;color:#15545b;font-weight:700}
+.panel{background:white;padding:16px;border-radius:16px;margin:12px 0;box-shadow:0 2px 12px #153e4910}
+h2{font-size:17px;margin:0 0 12px}.hint{font-size:12px;color:#637b80}
+label{display:block;font-size:13px;font-weight:650;margin:10px 0 5px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd9dc;border-radius:10px;background:#fff;font:inherit}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1px solid #c5d7d9;background:#fff;border-radius:999px;padding:8px 11px;font-size:13px}
+.primary{width:100%;background:#176b70;color:white;border:0;border-radius:11px;padding:13px;font-weight:700;margin-top:13px}
+.secondary{background:#edf4f4;border:1px solid #cbd9dc;border-radius:10px;padding:10px;margin:4px 4px 4px 0}
+.entry{border-top:1px solid #e5eeee;padding:12px 0}.entry b{font-size:14px}
+.hidden{display:none!important}.stat{display:flex;gap:8px;flex-wrap:wrap}.stat span{background:#edf5f5;padding:8px 10px;border-radius:10px;font-size:13px}
+</style></head>
+<body>
+<header><h1>🎣 釣り日記</h1><p>全国の釣り場を記録。石川県をメインエリアに。</p></header>
+<nav><button class="active" data-tab="record">釣行記録</button><button data-tab="places">釣り場</button><button data-tab="history">記録一覧</button><button data-tab="backup">バックアップ</button></nav>
+
+<main id="record">
+<section class="panel"><h2>① 釣行情報</h2>
+<div class="grid">
+<div><label>日付</label><input id="date" type="date"></div>
+<div><label>釣り方</label><select id="method"><option>ライトジギング</option><option>アジング</option><option>バチコン</option><option>タイラバ</option><option>ティップラン</option><option>その他</option></select></div>
+<div><label>都道府県</label><select id="pref"></select></div>
+<div><label>釣り場</label><select id="place"><option value="">釣り場を選択</option></select></div>
+<div><label>風</label><select id="wind"><option>弱い</option><option>普通</option><option>強い</option></select></div>
+<div><label>海況・水況</label><select id="water"><option>穏やか</option><option>少し波あり</option><option>波あり</option><option>河川・湖</option></select></div>
+<div><label>水深 (m)</label><input id="depth" type="number" placeholder="例：45"></div>
+<div><label>水温 (℃)</label><input id="temp" type="number" step=".1" placeholder="任意"></div>
+</div>
+<label>状況メモ</label><textarea id="memo" rows="2" placeholder="潮の流れ、鳥山、ベイトの様子など"></textarea>
+</section>
+<section class="panel"><h2>② 魚探・ポイントの反応</h2><div class="hint">見つけた反応をタップ（複数選択可）</div>
+<div class="chips" id="marks" style="margin-top:9px"><button class="chip" data-v="ベイト">ベイト</button><button class="chip" data-v="魚影">魚影</button><button class="chip" data-v="潮目">潮目</button><button class="chip" data-v="根・かけ上がり">根・かけ上がり</button><button class="chip" data-v="ヒット">ヒット</button><button class="chip" data-v="反応なし">反応なし</button></div>
+<div class="grid"><div><label>反応水深 (m)</label><input id="markDepth" type="number"></div><div><label>魚探の印象</label><input id="sonar" placeholder="底から5mなど"></div></div>
+</section>
+<section class="panel"><h2>③ 釣果</h2><div class="grid">
+<div><label>魚種</label><input id="fish" placeholder="例：ブリ"></div><div><label>匹数</label><input id="count" type="number" min="0"></div>
+<div><label>サイズ (cm)</label><input id="size" type="number"></div><div><label>ルアー・仕掛け</label><input id="lure" placeholder="例：TG 80g"></div>
+</div><button class="primary" id="save">この釣行を保存</button></section></main>
+
+<main id="places" class="hidden"><section class="panel"><h2>釣り場を登録</h2><p class="hint">全国47都道府県に対応。座標は任意入力です。地図サービスへの自動送信はしません。</p>
+<label>都道府県</label><select id="newPref"></select><label>釣り場名</label><input id="newName" placeholder="例：七尾湾・○○沖"><div class="grid"><div><label>緯度（任意）</label><input id="lat" type="number" step="any" placeholder="例：37.0"></div><div><label>経度（任意）</label><input id="lng" type="number" step="any" placeholder="例：136.9"></div></div>
+<label>種類</label><select id="kind"><option>船</option><option>堤防</option><option>磯</option><option>サーフ</option><option>河川</option><option>湖</option><option>その他</option></select><button class="primary" id="addPlace">釣り場を登録</button></section><section class="panel"><h2>登録済みの釣り場</h2><div id="placeList" class="hint">まだ登録されていません。</div></section></main>
+
+<main id="history" class="hidden"><section class="panel"><h2>釣行履歴</h2><div id="stats" class="stat"></div><div id="historyList"></div></section></main>
+<main id="backup" class="hidden"><section class="panel"><h2>データのバックアップ</h2><p class="hint">記録はこのブラウザ内に保存されます。端末変更・ブラウザデータ消去に備えて定期的に保存してください。</p><button class="secondary" id="exportJson">JSONで保存</button><button class="secondary" id="exportCsv">釣行記録をCSV保存</button><button class="secondary" id="importBtn">バックアップを読み込む</button><input id="importFile" type="file" accept=".json,application/json" class="hidden"><p class="hint">ポイントの座標・釣果データは公開されません。この試作版は端末内保存です。</p></section></main>
+<script>
+const $=id=>document.getElementById(id);
+const prefs="北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県".split(" ");
+let data=JSON.parse(localStorage.getItem("tsuriDiary")||'{"records":[],"places":[]}');
+const saveData=()=>localStorage.setItem("tsuriDiary",JSON.stringify(data));
+function fillPrefs(id){$(id).innerHTML=prefs.map(p=>`<option ${p==="石川県"?"selected":""}>${p}</option>`).join("")}
+fillPrefs("pref");fillPrefs("newPref");$("date").value=new Date().toLocaleDateString("sv-SE");
+function updatePlaces(){let list=data.places.filter(p=>p.pref===$("pref").value);$("place").innerHTML='<option value="">釣り場を選択</option>'+list.map(p=>`<option>${p.name}</option>`).join("");$("placeList").innerHTML=data.places.length?data.places.map(p=>`<div class="entry"><b>${p.pref}｜${p.name}</b><br><small>${p.kind} ${p.lat&&p.lng?`／${p.lat}, ${p.lng}`:""}</small></div>`).join(""):"まだ登録されていません。"}
+$("pref").onchange=updatePlaces;
+$("marks").onclick=e=>{let b=e.target.closest("button");if(b)b.classList.toggle("active")};
+$("addPlace").onclick=()=>{let name=$("newName").value.trim();if(!name){alert("釣り場名を入力してください");return}data.places.push({pref:$("newPref").value,name,lat:$("lat").value,lng:$("lng").value,kind:$("kind").value});saveData();$("newName").value="";$("lat").value="";$("lng").value="";updatePlaces();alert("釣り場を登録しました")};
+$("save").onclick=()=>{let marks=[...document.querySelectorAll("#marks .active")].map(b=>b.dataset.v);data.records.push({date:$("date").value,method:$("method").value,pref:$("pref").value,place:$("place").value,wind:$("wind").value,water:$("water").value,depth:$("depth").value,temp:$("temp").value,memo:$("memo").value,marks,markDepth:$("markDepth").value,sonar:$("sonar").value,fish:$("fish").value,count:$("count").value,size:$("size").value,lure:$("lure").value});saveData();renderHistory();alert("釣行を保存しました")};
+function renderHistory(){$("stats").innerHTML=`<span>釣行 ${data.records.length}回</span><span>釣り場 ${data.places.length}か所</span><span>釣果記録 ${data.records.filter(r=>r.fish).length}件</span>`;$("historyList").innerHTML=data.records.slice().reverse().map(r=>`<div class="entry"><b>${r.date}｜${r.pref} ${r.place||"釣り場未設定"}｜${r.method}</b><br><small>${(r.marks||[]).join("・")} ${r.depth?`／水深${r.depth}m`:""}</small><br>${r.fish?`${r.fish} ${r.count||""}匹 ${r.size?`最大${r.size}cm`:""}`:"釣果記録なし"}<br><small>${r.memo||r.sonar||""}</small></div>`).join("")||"記録はまだありません。"}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));["record","places","history","backup"].forEach(id=>$(id).classList.toggle("hidden",id!==b.dataset.tab));if(b.dataset.tab==="history")renderHistory();if(b.dataset.tab==="places")updatePlaces()});
+function dl(name,txt,type){let a=document.createElement("a"),u=URL.createObjectURL(new Blob([txt],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+$("exportJson").onclick=()=>dl("釣り日記バックアップ.json",JSON.stringify(data,null,2),"application/json");
+$("exportCsv").onclick=()=>{let keys=["date","pref","place","method","wind","water","depth","temp","marks","markDepth","sonar","fish","count","size","lure","memo"],q=v=>'"'+String(v??"").replaceAll('"','""')+'"';dl("釣り日記.csv",[keys.join(","),...data.records.map(r=>keys.map(k=>q(Array.isArray(r[k])?r[k].join("・"):r[k])).join(","))].join("\n"),"text/csv;charset=utf-8")};
+$("importBtn").onclick=()=>$("importFile").click();$("importFile").onchange=async e=>{try{data=JSON.parse(await e.target.files[0].text());saveData();updatePlaces();renderHistory();alert("読み込みました")}catch{alert("ファイルを読み込めませんでした")}};
+updatePlaces();renderHistory();
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js"));
+</script></body></html>
