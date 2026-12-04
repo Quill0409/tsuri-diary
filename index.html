@@ -17,6 +17,7 @@ nav button.active,.chip.active{background:#d7eeee;border-color:#39848a;color:#15
 .panel{background:white;padding:16px;border-radius:16px;margin:12px 0;box-shadow:0 2px 12px #153e4910}
 h2{font-size:17px;margin:0 0 12px}.hint{font-size:12px;color:#637b80}
 label{display:block;font-size:13px;font-weight:650;margin:10px 0 5px}
+.unit-field{position:relative}.unit-field input{padding-right:48px}.unit-field span{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:13px;color:#637b80;pointer-events:none}
 input,select,textarea{width:100%;padding:11px;border:1px solid #cbd9dc;border-radius:10px;background:#fff;font:inherit}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chips{display:flex;flex-wrap:wrap;gap:7px}
 .chip{border:1px solid #c5d7d9;background:#fff;border-radius:999px;padding:8px 11px;font-size:13px}
@@ -36,19 +37,19 @@ input,select,textarea{width:100%;padding:11px;border:1px solid #cbd9dc;border-ra
 <div style="grid-column:1/-1"><label>釣り方（最大3つ）</label><div class="chips" id="methods"><button type="button" class="chip" data-v="ジギング">ジギング</button><button type="button" class="chip" data-v="アジング">アジング</button><button type="button" class="chip" data-v="バチコン">バチコン</button><button type="button" class="chip" data-v="タイラバ">タイラバ</button><button type="button" class="chip" data-v="ティップラン">ティップラン</button><button type="button" class="chip" data-v="その他">その他</button></div></div>
 <div><label>都道府県</label><select id="pref"></select></div>
 <div><label>釣り場</label><select id="place"><option value="">釣り場を選択</option></select></div>
-<div><label>風</label><input id="wind" type="number" step=".1" min="0" placeholder="m/s"></div>
-<div><label>水深</label><input id="depth" type="number" placeholder="m"></div>
-<div><label>水温</label><input id="temp" type="number" step=".1" placeholder="℃"></div>
+<div><label>風</label><div class="unit-field"><input id="wind" type="number" step=".1" min="0"><span>m/s</span></div></div>
+<div><label>水深</label><div class="unit-field"><input id="depth" type="number"><span>m</span></div></div>
+<div><label>水温</label><div class="unit-field"><input id="temp" type="number" step=".1"><span>℃</span></div></div>
 </div>
 <label>状況メモ</label><textarea id="memo" rows="2"></textarea>
 </section>
 <section class="panel"><h2>② 魚探・ポイントの反応</h2><div class="hint">見つけた反応をタップ（複数選択可）</div>
 <div class="chips" id="marks" style="margin-top:9px"><button class="chip" data-v="ベイト">ベイト</button><button class="chip" data-v="魚影">魚影</button><button class="chip" data-v="潮目">潮目</button><button class="chip" data-v="根・かけ上がり">根・かけ上がり</button><button class="chip" data-v="ヒット">ヒット</button><button class="chip" data-v="反応なし">反応なし</button></div>
-<div class="grid"><div><label>反応水深</label><input id="markDepth" type="number" placeholder="m"></div><div><label>魚探の印象</label><input id="sonar"></div></div>
+<div class="grid"><div><label>反応水深</label><div class="unit-field"><input id="markDepth" type="number"><span>m</span></div></div><div><label>魚探の印象</label><input id="sonar"></div></div>
 </section>
 <section class="panel"><h2>③ 釣果</h2><div class="grid">
 <div><label>魚種</label><input id="fish"></div><div><label>匹数</label><input id="count" type="number" min="0"></div>
-<div><label>サイズ</label><input id="size" type="number" placeholder="cm"></div><div><label>重量</label><input id="weight" type="number" step=".1" min="0" placeholder="g"></div>
+<div><label>サイズ</label><div class="unit-field"><input id="size" type="number"><span>cm</span></div></div><div><label>重量</label><div class="unit-field"><input id="weight" type="number" step=".1" min="0"><span>g</span></div></div>
 <div><label>ルアー・仕掛け</label><input id="lure"></div><div><label>使用タックル</label><select id="recordTackle"><option value="">選択なし</option></select></div>
 </div><label>魚の写真</label><input id="fishPhoto" type="file" accept="image/*"><div id="photoPreview" class="hint"></div><button class="primary" id="save">この釣行を保存</button></section></main>
 
