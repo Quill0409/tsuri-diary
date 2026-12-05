@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101116">
+<meta name="description" content="自分のMP3を楽しむシンプルな音楽プレイヤー">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>MY MUSIC</title>
+<style>
+:root{color-scheme:dark;--bg:#101116;--panel:#1a1c24;--panel2:#232631;--muted:#9297a6;--text:#f6f7fb;--accent:#a78bfa;--line:#303340}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#29233d 0,transparent 45%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;min-height:100vh;padding-bottom:112px}
+header{padding:22px 20px 14px;display:flex;align-items:center;justify-content:space-between;max-width:760px;margin:auto}header strong{letter-spacing:.18em;font-size:14px}header span{font-size:11px;color:var(--muted);letter-spacing:.12em}
+main{max-width:760px;margin:auto;padding:0 16px}.tabs{display:flex;gap:8px;margin:4px 0 18px}.tab{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:9px 16px;font-size:13px}.tab.active{background:#302846;color:#e9ddff;border-color:#69548e}
+.view{display:none}.view.active{display:block}.card{background:linear-gradient(145deg,#20222c,#171920);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 12px 35px #0003}
+.cover{width:min(68vw,270px);aspect-ratio:1;margin:4px auto 20px;border-radius:18px;background:linear-gradient(145deg,#332b50,#171a27);display:grid;place-items:center;overflow:hidden;box-shadow:0 16px 38px #0007}.cover img{width:100%;height:100%;object-fit:cover}.cover .note{font-size:76px;color:#c4b5fd}
+.now{text-align:center}.now h1{font-size:20px;margin:8px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.now p{margin:0;color:var(--muted);font-size:13px}
+.progress{width:100%;accent-color:var(--accent);margin:18px 0 2px}.times{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
+.controls{display:flex;justify-content:center;align-items:center;gap:24px;margin:14px 0 4px}.ctrl{border:0;background:none;color:var(--text);font-size:24px;padding:8px}.ctrl.play{background:var(--accent);color:#1b1429;border-radius:50%;width:58px;height:58px;font-size:24px;font-weight:700}
+.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.muted{color:var(--muted)}.small{font-size:12px}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:11px 14px;font-size:13px}.btn.primary{background:#8b70c7;border-color:#8b70c7;color:#fff}.btn:active,.ctrl:active{transform:scale(.97)}
+.section-title{font-size:15px;font-weight:700;margin:4px 0 12px}.hint{font-size:12px;color:var(--muted);line-height:1.7}
+.track{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}.track:last-child{border:0}.track .disc{width:42px;height:42px;border-radius:10px;background:#302846;display:grid;place-items:center;color:#d8c7ff}.track .meta{min-width:0;flex:1}.track b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track small{color:var(--muted);font-size:11px}
+input[type=file]{display:none}.empty{text-align:center;padding:28px 10px;color:var(--muted);font-size:13px;line-height:1.8}
+.playlist-item{display:flex;align-items:center;justify-content:space-between;padding:13px 2px;border-bottom:1px solid var(--line);gap:10px}.playlist-item:last-child{border:0}
+.lyrics{height:55vh;min-height:300px;overflow:auto;text-align:center;padding:35px 8px;scroll-behavior:smooth;mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}.lyric-line{font-size:17px;line-height:2.5;color:#777d8c;transition:.2s}.lyric-line.current{font-size:21px;font-weight:700;color:#d8c5ff}
+textarea{width:100%;min-height:110px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:12px;font:13px/1.7 inherit}
+footer.player{position:fixed;bottom:0;left:0;right:0;background:#171820f2;border-top:1px solid var(--line);backdrop-filter:blur(18px);padding:10px max(16px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));z-index:5}.mini{max-width:728px;margin:auto;display:flex;align-items:center;gap:12px}.mini .info{flex:1;min-width:0}.mini b{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini small{font-size:10px;color:var(--muted)}.mini button{font-size:22px}
+@media(min-width:600px){main{padding:0 22px}.cover{width:250px}}
+</style>
+</head>
+<body>
+<header><strong>MY MUSIC</strong><span>YOUR MUSIC, YOUR WAY</span></header>
+<main>
+<nav class="tabs">
+<button class="tab active" data-view="library">ライブラリ</button>
+<button class="tab" data-view="playlists">プレイリスト</button>
+<button class="tab" data-view="lyrics">歌詞</button>
+</nav>
+<section class="view active" id="library">
+<div class="card">
+<div class="row between"><div><div class="section-title">MUSIC LIBRARY</div><div class="hint" id="trackCount">曲を追加してください</div></div><label class="btn primary" for="filePicker">＋ 曲を追加</label><input id="filePicker" type="file" accept=".mp3,audio/mpeg" multiple></div>
+<div id="trackList"><div class="empty">スマホ内のMP3ファイルを選択すると<br>ここに曲が表示されます。</div></div>
+</div>
+<div class="card"><div class="section-title">使い方</div><p class="hint">「曲を追加」からMP3を選択してください。追加した音源はこのブラウザ内に保存されます。初回は読み込みに少し時間がかかる場合があります。</p></div>
+</section>
+<section class="view" id="playlists">
+<div class="card"><div class="row between"><div class="section-title">PLAYLISTS</div><button class="btn primary" id="newPlaylist">＋ 新規作成</button></div><div id="playlistList"><div class="empty">プレイリストはまだありません。</div></div></div>
+<div class="card" id="playlistDetail" hidden><div class="row between"><div class="section-title" id="playlistTitle"></div><button class="btn" id="addToPlaylist">曲を追加</button></div><div id="playlistTracks"></div></div>
+</section>
+<section class="view" id="lyrics">
+<div class="card"><div class="row between"><div class="section-title">LYRICS</div><label class="btn" for="lrcPicker">LRCを読み込む</label><input id="lrcPicker" type="file" accept=".lrc,.txt,text/plain"></div><div class="lyrics" id="lyricsView"><div class="empty">曲に対応するLRC歌詞ファイルを<br>読み込むと同期表示できます。</div></div><p class="hint">LRC形式のタイムスタンプ付き歌詞に対応。歌詞をタップすると、その位置から再生します。</p></div>
+<div class="card"><div class="section-title">歌詞を直接入力</div><textarea id="lyricsText" placeholder="[00:12.00]ここに歌詞を入力&#10;[00:18.50]タイムスタンプ付きLRC形式"></textarea><button class="btn primary" id="saveLyrics" style="margin-top:10px">この曲の歌詞として保存</button></div>
+</section>
+</main>
+<footer class="player"><div class="mini"><div class="disc" style="width:38px;height:38px;border-radius:9px;background:#302846;display:grid;place-items:center">♫</div><div class="info"><b id="miniTitle">曲が選択されていません</b><small id="miniArtist">MY MUSIC</small></div><button class="ctrl" id="prevBtn" aria-label="前の曲">⏮</button><button class="ctrl" id="miniPlay" aria-label="再生">▶</button><button class="ctrl" id="nextBtn" aria-label="次の曲">⏭</button></div></footer>
+<audio id="audio" preload="metadata"></audio>
+<script>
+const $=s=>document.querySelector(s), audio=$('#audio');
+let db, tracks=[], currentId=null, currentUrl=null, playlists=[], activePlaylist=null, lyricRows=[], lyricFor={};
+const DB='my-music-db', STORE='tracks';
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB,1);req.onupgradeneeded=()=>req.result.createObjectStore(STORE,{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+function tx(mode='readonly'){return db.transaction(STORE,mode).objectStore(STORE)}
+function saveTrack(t){return new Promise((res,rej)=>{const r=tx('readwrite').put(t);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
+function getAll(){return new Promise((res,rej)=>{const r=tx().getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function fmt(n){if(!Number.isFinite(n))return'0:00';return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')}
+function safe(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function metaFromName(name){return{name:name.replace(/\.mp3$/i,''),artist:'不明なアーティスト'}}
+function renderTracks(){ $('#trackCount').textContent=tracks.length+'曲';const list=$('#trackList');if(!tracks.length){list.innerHTML='<div class="empty">MP3ファイルを追加してください。</div>';return}list.innerHTML=tracks.map(t=>'<div class="track"><div class="disc">♫</div><div class="meta" data-play="'+t.id+'"><b>'+safe(t.name)+'</b><small>'+safe(t.artist)+'</small></div><button class="btn" data-play="'+t.id+'">再生</button></div>').join('')}
+async function addFiles(files){for(const f of files){if(!f.name.toLowerCase().endsWith('.mp3')&&f.type!=='audio/mpeg')continue;const m=metaFromName(f.name);const t={id:crypto.randomUUID(),name:m.name,artist:m.artist,blob:f,added:Date.now()};await saveTrack(t);tracks.push(t)}renderTracks()}
+function setCurrent(t){if(!t)return;if(currentUrl)URL.revokeObjectURL(currentUrl);currentId=t.id;currentUrl=URL.createObjectURL(t.blob);audio.src=currentUrl;audio.play().catch(()=>{});$('#miniTitle').textContent=t.name;$('#miniArtist').textContent=t.artist;$('#miniPlay').textContent='Ⅱ';$('#lyricsText').value=lyricFor[t.id]||'';renderLyrics()}
+function playId(id){const t=tracks.find(x=>x.id===id);if(t)setCurrent(t)}
+function move(step){if(!tracks.length)return;let i=tracks.findIndex(x=>x.id===currentId);i=(i+step+tracks.length)%tracks.length;setCurrent(tracks[i])}
+function parseLrc(text){return text.split(/\r?\n/).flatMap(line=>{const m=[...line.matchAll(/\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g)];const content=line.replace(/\[[^\]]+\]/g,'').trim();return m.map(x=>({time:Number(x[1])*60+Number(x[2])+Number('0.'+(x[3]||'0')),text:content}))}).sort((a,b)=>a.time-b.time)}
+function renderLyrics(){const v=$('#lyricsView');if(!lyricRows.length){v.innerHTML='<div class="empty">この曲の歌詞はまだありません。</div>';return}v.innerHTML=lyricRows.map((l,i)=>'<div class="lyric-line" data-time="'+l.time+'" data-index="'+i+'">'+safe(l.text||'♪')+'</div>').join('')}
+function syncLyrics(){if(!lyricRows.length)return;let idx=-1;for(let i=0;i<lyricRows.length;i++){if(lyricRows[i].time<=audio.currentTime)idx=i;else break}const els=$$('.lyric-line');els.forEach((e,i)=>e.classList.toggle('current',i===idx));if(idx>=0){const el=els[idx];if(el&&!el.dataset.userScroll)el.scrollIntoView({block:'center',behavior:'smooth'})}}
+function $(s){return document.querySelector(s)}function $$(s){return [...document.querySelectorAll(s)]}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===b.dataset.view))}));
+$('#filePicker').addEventListener('change',e=>addFiles([...e.target.files]));
+$('#trackList').addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(b)playId(b.dataset.play)});
+$('#miniPlay').addEventListener('click',()=>{if(!audio.src){if(tracks[0])setCurrent(tracks[0]);return}if(audio.paused){audio.play();$('#miniPlay').textContent='Ⅱ'}else{audio.pause();$('#miniPlay').textContent='▶'}});
+$('#prevBtn').addEventListener('click',()=>move(-1));$('#nextBtn').addEventListener('click',()=>move(1));
+audio.addEventListener('ended',()=>move(1));audio.addEventListener('timeupdate',syncLyrics);
+$('#newPlaylist').addEventListener('click',()=>{const name=prompt('プレイリスト名');if(!name)return;playlists.push({id:crypto.randomUUID(),name,ids:[]});localStorage.setItem('my-playlists',JSON.stringify(playlists));renderPlaylists()});
+function renderPlaylists(){$('#playlistList').innerHTML=playlists.length?playlists.map(p=>'<div class="playlist-item"><button class="btn" data-open="'+p.id+'">'+safe(p.name)+'（'+p.ids.length+'曲）</button><button class="btn" data-delete="'+p.id+'">削除</button></div>').join(''):'<div class="empty">プレイリストはまだありません。</div>'}
+$('#playlistList').addEventListener('click',e=>{const o=e.target.closest('[data-open]'),d=e.target.closest('[data-delete]');if(d){playlists=playlists.filter(p=>p.id!==d.dataset.delete);localStorage.setItem('my-playlists',JSON.stringify(playlists));renderPlaylists();$('#playlistDetail').hidden=true}if(o){activePlaylist=o.dataset.open;const p=playlists.find(x=>x.id===activePlaylist);$('#playlistDetail').hidden=false;$('#playlistTitle').textContent=p.name;renderPlaylistTracks()}});
+function renderPlaylistTracks(){const p=playlists.find(x=>x.id===activePlaylist);if(!p)return;const ts=p.ids.map(id=>tracks.find(t=>t.id===id)).filter(Boolean);$('#playlistTracks').innerHTML=ts.length?ts.map(t=>'<div class="track"><div class="meta"><b>'+safe(t.name)+'</b><small>'+safe(t.artist)+'</small></div><button class="btn" data-play="'+t.id+'">再生</button><button class="btn" data-remove="'+t.id+'">×</button></div>').join(''):'<div class="empty">曲を追加してください。</div>'}
+$('#playlistTracks').addEventListener('click',e=>{const p=e.target.closest('[data-play]'),r=e.target.closest('[data-remove]');if(p)playId(p.dataset.play);if(r){const pl=playlists.find(x=>x.id===activePlaylist);pl.ids=pl.ids.filter(id=>id!==r.dataset.remove);localStorage.setItem('my-playlists',JSON.stringify(playlists));renderPlaylists();renderPlaylistTracks()}});
+$('#addToPlaylist').addEventListener('click',()=>{const p=playlists.find(x=>x.id===activePlaylist);if(!p)return;const choices=tracks.filter(t=>!p.ids.includes(t.id));if(!choices.length){alert('追加できる曲がありません。');return}const name=prompt('追加する曲名を入力してください：\n'+choices.map(t=>t.name).join('\n'));const found=choices.find(t=>t.name===name);if(found){p.ids.push(found.id);localStorage.setItem('my-playlists',JSON.stringify(playlists));renderPlaylists();renderPlaylistTracks()}else alert('曲名が一致しませんでした。')});
+function loadLyrics(text){lyricRows=parseLrc(text);if(currentId){lyricFor[currentId]=text;localStorage.setItem('my-lyrics',JSON.stringify(lyricFor))}renderLyrics()}
+$('#lrcPicker').addEventListener('change',async e=>{const f=e.target.files[0];if(f)loadLyrics(await f.text())});
+$('#saveLyrics').addEventListener('click',()=>{if(!currentId){alert('先に曲を再生してください。');return}loadLyrics($('#lyricsText').value);alert('歌詞を保存しました。')});
+$('#lyricsView').addEventListener('click',e=>{const l=e.target.closest('[data-time]');if(l)audio.currentTime=Number(l.dataset.time)});
+audio.addEventListener('loadedmetadata',()=>{});
+(async()=>{db=await openDB();tracks=await getAll();playlists=JSON.parse(localStorage.getItem('my-playlists')||'[]');lyricFor=JSON.parse(localStorage.getItem('my-lyrics')||'{}');renderTracks();renderPlaylists();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})})().catch(e=>{console.error(e);alert('音楽ライブラリを初期化できませんでした。')});
+</script>
+</body></html>
