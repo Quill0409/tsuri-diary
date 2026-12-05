@@ -149,6 +149,15 @@ async function readAudioTags(file){
   return parsed;
 }
 function metaFromName(name){return{name:name.replace(/\.[^.]+$/,''),artist:'不明なアーティスト',album:'アルバム不明'}}
+function folderInfo(file){
+  const raw=file.musicPath||file.webkitRelativePath||file.name;
+  const parts=raw.split('/').filter(Boolean);
+  // webkitdirectoryでは先頭に選択したルートフォルダ名が付くため除外
+  const dirs=file.webkitRelativePath?parts.slice(1,-1):parts.slice(0,-1);
+  const fileName=parts[parts.length-1]||file.name;
+  return {artist:dirs.length>=2?dirs[dirs.length-2]:'',album:dirs.length>=2?dirs[dirs.length-1]:(dirs.length===1?dirs[0]:''),name:fileName.replace(/\.[^.]+$/,'')};
+}
+const naturalSort=(a,b)=>a.localeCompare(b,'ja',{numeric:true,sensitivity:'base'});
 function renderTracks(){
   $('#trackCount').textContent=tracks.length+'曲';
   const list=$('#trackList');
@@ -161,13 +170,13 @@ function renderTracks(){
     if(!albums.has(album))albums.set(album,[]);
     albums.get(album).push(t);
   }
-  const artistNames=[...artists.keys()].sort((a,b)=>a.localeCompare(b,'ja'));
+  const artistNames=[...artists.keys()].sort(naturalSort);
   list.innerHTML=artistNames.map(artist=>{
     const albums=artists.get(artist);
-    const albumNames=[...albums.keys()].sort((a,b)=>a.localeCompare(b,'ja'));
+    const albumNames=[...albums.keys()].sort(naturalSort);
     const count=albumNames.reduce((n,a)=>n+albums.get(a).length,0);
     const albumHtml=albumNames.map(album=>{
-      const songs=albums.get(album).slice().sort((a,b)=>a.name.localeCompare(b.name,'ja'));
+      const songs=albums.get(album).slice().sort((a,b)=>naturalSort(a.fileName||a.name,b.fileName||b.name));
       return '<details class="album-group"><summary class="album-heading">'+safe(album)+' <span>'+songs.length+'曲</span></summary>'+
         songs.map(t=>'<div class="track"><div class="disc">'+(t.coverUrl?'<img src="'+t.coverUrl+'" alt="">':'♫')+'</div><div class="meta" data-play="'+safe(t.id)+'"><b>'+safe(t.name)+'</b></div><button class="btn" data-play="'+safe(t.id)+'">再生</button></div>').join('')+
       '</details>';
@@ -177,7 +186,7 @@ function renderTracks(){
 }
 async function addFiles(files){
   const audioFiles=[...files].filter(f=>f.type.startsWith('audio/')||/\.(mp3|m4a|aac|wav|flac|ogg)$/i.test(f.name));
-  tracks=audioFiles.map((f,i)=>({id:(f.musicPath||f.webkitRelativePath||f.name)+'#'+i,name:metaFromName(f.name).name,artist:'情報を読み込み中…',album:'',blob:f,added:Date.now()}));
+  tracks=audioFiles.map((f,i)=>{const folder=folderInfo(f);return {id:(f.musicPath||f.webkitRelativePath||f.name)+'#'+i,name:folder.name,fileName:folder.name,artist:folder.artist||'情報を読み込み中…',album:folder.album||'',blob:f,added:Date.now()}});
   renderTracks();
   $('#trackCount').textContent=tracks.length+'曲（曲情報を確認中…）';
   if(!tracks.length){$('#trackList').innerHTML='<div class="empty">このフォルダに音声ファイルが見つかりませんでした。</div>';return}
@@ -185,8 +194,13 @@ async function addFiles(files){
   async function worker(){
     while(next<audioFiles.length){
       const i=next++,file=audioFiles[i];
-      try{const meta=await readAudioTags(file);Object.assign(tracks[i],meta)}
-      catch(err){console.warn('タグ読み込み失敗:',file.name,err);tracks[i].artist='不明なアーティスト';tracks[i].album='アルバム不明'}
+      try{
+        const meta=await readAudioTags(file);
+        const folder=folderInfo(file);
+        // フォルダ名を優先。MP3タグはフォルダ階層がない場合の補助に使う
+        Object.assign(tracks[i],meta,{name:folder.name,fileName:folder.name,artist:folder.artist||meta.artist,album:folder.album||meta.album});
+      }
+      catch(err){console.warn('タグ読み込み失敗:',file.name,err);const folder=folderInfo(file);tracks[i].name=folder.name;tracks[i].fileName=folder.name;tracks[i].artist=folder.artist||'不明なアーティスト';tracks[i].album=folder.album||'アルバム不明'}
       done++;
       if(done%20===0||done===audioFiles.length){renderTracks();$('#trackCount').textContent=tracks.length+'曲（曲情報 '+done+'/'+audioFiles.length+'曲）'}
     }
