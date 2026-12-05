@@ -196,11 +196,10 @@ async function addFiles(files){
       const i=next++,file=audioFiles[i];
       try{
         const meta=await readAudioTags(file);
-        const folder=folderInfo(file);
-        // フォルダ名を優先。MP3タグはフォルダ階層がない場合の補助に使う
-        Object.assign(tracks[i],meta,{name:folder.name,fileName:folder.name,artist:folder.artist||meta.artist,album:folder.album||meta.album});
+        // アーティスト名・アルバム名・曲名はMP3内のタグ情報を使用。フォルダ名は分類に使わない
+        Object.assign(tracks[i],meta,{name:meta.name,fileName:meta.name,artist:meta.artist,album:meta.album});
       }
-      catch(err){console.warn('タグ読み込み失敗:',file.name,err);const folder=folderInfo(file);tracks[i].name=folder.name;tracks[i].fileName=folder.name;tracks[i].artist=folder.artist||'不明なアーティスト';tracks[i].album=folder.album||'アルバム不明'}
+      catch(err){console.warn('タグ読み込み失敗:',file.name,err);const fallback=metaFromName(file.name);tracks[i].name=fallback.name;tracks[i].fileName=fallback.name;tracks[i].artist=fallback.artist;tracks[i].album=fallback.album}
       done++;
       if(done%20===0||done===audioFiles.length){renderTracks();$('#trackCount').textContent=tracks.length+'曲（曲情報 '+done+'/'+audioFiles.length+'曲）'}
     }
