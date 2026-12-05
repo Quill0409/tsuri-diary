@@ -41,7 +41,7 @@ footer.player{position:fixed;bottom:0;left:0;right:0;background:#171820f2;border
 <section class="view active" id="library">
 <div class="card now-playing"><div class="cover" id="mainCover"><span class="note">♫</span></div><div class="details"><div class="section-title">NOW PLAYING</div><h2 id="mainTitle">曲が選択されていません</h2><p id="mainArtist">アーティスト</p><p id="mainAlbum">アルバム</p></div></div>
 <div class="card">
-<div class="row between" style="flex-wrap:wrap"><div><div class="section-title">MUSIC LIBRARY</div><div class="hint" id="trackCount">曲を追加してください</div></div><button class="btn primary" id="rememberFolder">フォルダを記憶して開く</button><label class="btn" for="folderPicker">通常のフォルダ選択</label><input id="folderPicker" type="file" accept="audio/*,.mp3" webkitdirectory directory multiple><input id="filePicker" type="file" accept="audio/*,.mp3" multiple></div><div class="hint" id="folderStatus" style="margin:8px 0 4px">一度フォルダを記憶すると、次回から自動で読み込みます（Chromeの許可状態によります）。</div>
+<div class="row between" style="flex-wrap:wrap"><div><div class="section-title">MUSIC LIBRARY</div><div class="hint" id="trackCount">曲を追加してください</div><button class="btn" id="shuffleAll">🔀 全曲シャッフル</button></div><button class="btn primary" id="rememberFolder">フォルダを記憶して開く</button><label class="btn" for="folderPicker">通常のフォルダ選択</label><input id="folderPicker" type="file" accept="audio/*,.mp3" webkitdirectory directory multiple><input id="filePicker" type="file" accept="audio/*,.mp3" multiple></div><div class="hint" id="folderStatus" style="margin:8px 0 4px">一度フォルダを記憶すると、次回から自動で読み込みます（Chromeの許可状態によります）。</div>
 <div id="trackList"><div class="empty">「音声フォルダを開く」から<br>File → 音声 を選択してください。</div></div>
 </div>
 <div class="card"><div class="section-title">使い方</div><p class="hint">「フォルダを記憶して開く」から File → 音声 を選択します。Chromeがアクセス許可を保持できれば、次回起動時も自動で読み込みます。音源自体はアプリやサーバーにコピーしません。</p></div>
@@ -59,7 +59,7 @@ footer.player{position:fixed;bottom:0;left:0;right:0;background:#171820f2;border
 <audio id="audio" preload="metadata"></audio>
 <script>
 const $=s=>document.querySelector(s), audio=$('#audio');
-let db, tracks=[], currentId=null, currentUrl=null, playlists=[], activePlaylist=null, lyricRows=[], lyricFor={}, userSelectedFiles=false, directoryHandle=null;
+let db, tracks=[], currentId=null, currentUrl=null, playlists=[], activePlaylist=null, lyricRows=[], lyricFor={}, userSelectedFiles=false, directoryHandle=null, playQueue=[], queueIndex=-1;
 const DB='my-music-db', STORE='tracks';
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB,1);req.onupgradeneeded=()=>req.result.createObjectStore(STORE,{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 const HANDLE_DB='my-music-folder-db';
@@ -215,7 +215,7 @@ function $$(s){return [...document.querySelectorAll(s)]}
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===b.dataset.view))}));
 $('#rememberFolder').addEventListener('click',openRememberedFolder);
 $('#folderPicker').addEventListener('change',e=>{if(e.target.files.length){userSelectedFiles=true;addFiles(e.target.files)}e.target.value=''});$('#filePicker').addEventListener('change',e=>{if(e.target.files.length){userSelectedFiles=true;addFiles(e.target.files)}e.target.value=''});
-$('#trackList').addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(b)playId(b.dataset.play)});
+$('#trackList').addEventListener('click',e=>{const sh=e.target.closest('[data-shuffle-album]');if(sh){e.preventDefault();const [artist,album]=sh.dataset.shuffleAlbum.split('|||');startShuffle(tracks.filter(t=>t.artist===artist&&t.album===album),'「'+album+'」');return}const b=e.target.closest('[data-play]');if(b)playId(b.dataset.play)});\n$('#shuffleAll').addEventListener('click',()=>startShuffle(tracks,'全曲'));
 $('#miniPlay').addEventListener('click',()=>{if(!audio.src){if(tracks[0])setCurrent(tracks[0]);return}if(audio.paused){audio.play();$('#miniPlay').textContent='Ⅱ'}else{audio.pause();$('#miniPlay').textContent='▶'}});
 $('#prevBtn').addEventListener('click',()=>move(-1));$('#nextBtn').addEventListener('click',()=>move(1));
 audio.addEventListener('ended',()=>move(1));audio.addEventListener('timeupdate',syncLyrics);
