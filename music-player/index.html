@@ -57,7 +57,7 @@ footer.player{position:fixed;bottom:0;left:0;right:0;background:#171820f2;border
 <audio id="audio" preload="metadata"></audio>
 <script>
 const $=s=>document.querySelector(s), audio=$('#audio');
-let db, tracks=[], currentId=null, currentUrl=null, playlists=[], activePlaylist=null, lyricRows=[], lyricFor={};
+let db, tracks=[], currentId=null, currentUrl=null, playlists=[], activePlaylist=null, lyricRows=[], lyricFor={}, userSelectedFiles=false;
 const DB='my-music-db', STORE='tracks';
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB,1);req.onupgradeneeded=()=>req.result.createObjectStore(STORE,{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 function tx(mode='readonly'){return db.transaction(STORE,mode).objectStore(STORE)}
@@ -76,7 +76,7 @@ function renderLyrics(){const v=$('#lyricsView');if(!lyricRows.length){v.innerHT
 function syncLyrics(){if(!lyricRows.length)return;let idx=-1;for(let i=0;i<lyricRows.length;i++){if(lyricRows[i].time<=audio.currentTime)idx=i;else break}const els=$$('.lyric-line');els.forEach((e,i)=>e.classList.toggle('current',i===idx));if(idx>=0){const el=els[idx];if(el&&!el.dataset.userScroll)el.scrollIntoView({block:'center',behavior:'smooth'})}}
 function $$(s){return [...document.querySelectorAll(s)]}
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===b.dataset.view))}));
-$('#folderPicker').addEventListener('change',e=>{if(e.target.files.length)addFiles(e.target.files);e.target.value=''});$('#filePicker').addEventListener('change',e=>{if(e.target.files.length)addFiles(e.target.files);e.target.value=''});
+$('#folderPicker').addEventListener('change',e=>{if(e.target.files.length){userSelectedFiles=true;addFiles(e.target.files)}e.target.value=''});$('#filePicker').addEventListener('change',e=>{if(e.target.files.length){userSelectedFiles=true;addFiles(e.target.files)}e.target.value=''});
 $('#trackList').addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(b)playId(b.dataset.play)});
 $('#miniPlay').addEventListener('click',()=>{if(!audio.src){if(tracks[0])setCurrent(tracks[0]);return}if(audio.paused){audio.play();$('#miniPlay').textContent='Ⅱ'}else{audio.pause();$('#miniPlay').textContent='▶'}});
 $('#prevBtn').addEventListener('click',()=>move(-1));$('#nextBtn').addEventListener('click',()=>move(1));
@@ -92,6 +92,6 @@ $('#lrcPicker').addEventListener('change',async e=>{const f=e.target.files[0];if
 $('#saveLyrics').addEventListener('click',()=>{if(!currentId){alert('先に曲を再生してください。');return}loadLyrics($('#lyricsText').value);alert('歌詞を保存しました。')});
 $('#lyricsView').addEventListener('click',e=>{const l=e.target.closest('[data-time]');if(l)audio.currentTime=Number(l.dataset.time)});
 audio.addEventListener('loadedmetadata',()=>{});
-(async()=>{db=await openDB();tracks=await getAll();playlists=JSON.parse(localStorage.getItem('my-playlists')||'[]');lyricFor=JSON.parse(localStorage.getItem('my-lyrics')||'{}');renderTracks();renderPlaylists();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})})().catch(e=>{console.error(e);alert('音楽ライブラリを初期化できませんでした。')});
+(async()=>{db=await openDB();const savedTracks=await getAll();if(!userSelectedFiles)tracks=savedTracks;playlists=JSON.parse(localStorage.getItem('my-playlists')||'[]');lyricFor=JSON.parse(localStorage.getItem('my-lyrics')||'{}');renderTracks();renderPlaylists();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})})().catch(e=>{console.error(e);alert('音楽ライブラリを初期化できませんでした。')});
 </script>
 </body></html>
