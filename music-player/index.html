@@ -21,6 +21,7 @@ main{max-width:760px;margin:auto;padding:0 16px}.tabs{display:flex;gap:8px;margi
 .row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.muted{color:var(--muted)}.small{font-size:12px}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:11px 14px;font-size:13px}.btn.primary{background:#8b70c7;border-color:#8b70c7;color:#fff}.btn:active,.ctrl:active{transform:scale(.97)}
 .section-title{font-size:15px;font-weight:700;margin:4px 0 12px}.hint{font-size:12px;color:var(--muted);line-height:1.7}
 .track{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}.track:last-child{border:0}.track .disc{width:48px;height:48px;flex:0 0 48px;border-radius:10px;background:#302846;display:grid;place-items:center;color:#d8c7ff;overflow:hidden}.track .disc img{width:100%;height:100%;object-fit:cover}.now-playing{display:flex;align-items:center;gap:16px}.now-playing .cover{width:112px;flex:0 0 112px;margin:0;aspect-ratio:1;border-radius:14px}.now-playing .cover .note{font-size:42px}.now-playing .details{min-width:0}.now-playing h2{font-size:17px;margin:0 0 6px;overflow-wrap:anywhere}.now-playing p{font-size:12px;color:var(--muted);margin:3px 0}.track .meta{min-width:0;flex:1}.track b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track small{color:var(--muted);font-size:11px}
+.artist-group{border-bottom:1px solid var(--line);padding:2px 0}.artist-heading,.album-heading{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 8px;font-size:14px;font-weight:700}.artist-heading::-webkit-details-marker,.album-heading::-webkit-details-marker{display:none}.artist-heading:before,.album-heading:before{content:'›';color:var(--accent);font-size:20px;transform:rotate(0);transition:.15s}.artist-group[open]>.artist-heading:before,.album-group[open]>.album-heading:before{transform:rotate(90deg)}.artist-heading span,.album-heading span{font-size:11px;color:var(--muted);font-weight:400;margin-left:auto}.album-group{margin-left:12px;border-top:1px solid #292c37}.album-heading{font-size:13px;color:#d8c7ff;padding:11px 8px}.album-group .track{padding-left:8px}.artist-group .track:last-child{border-bottom:0}
 input[type=file]{display:none}.empty{text-align:center;padding:28px 10px;color:var(--muted);font-size:13px;line-height:1.8}
 .playlist-item{display:flex;align-items:center;justify-content:space-between;padding:13px 2px;border-bottom:1px solid var(--line);gap:10px}.playlist-item:last-child{border:0}
 .lyrics{height:55vh;min-height:300px;overflow:auto;text-align:center;padding:35px 8px;scroll-behavior:smooth;mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}.lyric-line{font-size:17px;line-height:2.5;color:#777d8c;transition:.2s}.lyric-line.current{font-size:21px;font-weight:700;color:#d8c5ff}
@@ -148,7 +149,32 @@ async function readAudioTags(file){
   return parsed;
 }
 function metaFromName(name){return{name:name.replace(/\.[^.]+$/,''),artist:'不明なアーティスト',album:'アルバム不明'}}
-function renderTracks(){ $('#trackCount').textContent=tracks.length+'曲';const list=$('#trackList');if(!tracks.length){list.innerHTML='<div class="empty">MP3ファイルを追加してください。</div>';return}list.innerHTML=tracks.map(t=>'<div class="track"><div class="disc">'+(t.coverUrl?'<img src="'+t.coverUrl+'" alt="">':'♫')+'</div><div class="meta" data-play="'+t.id+'"><b>'+safe(t.name)+'</b><small>'+safe(t.artist)+' ・ '+safe(t.album||'アルバム不明')+'</small></div><button class="btn" data-play="'+t.id+'">再生</button></div>').join('')}
+function renderTracks(){
+  $('#trackCount').textContent=tracks.length+'曲';
+  const list=$('#trackList');
+  if(!tracks.length){list.innerHTML='<div class="empty">MP3ファイルを追加してください。</div>';return}
+  const artists=new Map();
+  for(const t of tracks){
+    const artist=t.artist||'不明なアーティスト',album=t.album||'アルバム不明';
+    if(!artists.has(artist))artists.set(artist,new Map());
+    const albums=artists.get(artist);
+    if(!albums.has(album))albums.set(album,[]);
+    albums.get(album).push(t);
+  }
+  const artistNames=[...artists.keys()].sort((a,b)=>a.localeCompare(b,'ja'));
+  list.innerHTML=artistNames.map(artist=>{
+    const albums=artists.get(artist);
+    const albumNames=[...albums.keys()].sort((a,b)=>a.localeCompare(b,'ja'));
+    const count=albumNames.reduce((n,a)=>n+albums.get(a).length,0);
+    const albumHtml=albumNames.map(album=>{
+      const songs=albums.get(album).slice().sort((a,b)=>a.name.localeCompare(b.name,'ja'));
+      return '<details class="album-group"><summary class="album-heading">'+safe(album)+' <span>'+songs.length+'曲</span></summary>'+
+        songs.map(t=>'<div class="track"><div class="disc">'+(t.coverUrl?'<img src="'+t.coverUrl+'" alt="">':'♫')+'</div><div class="meta" data-play="'+safe(t.id)+'"><b>'+safe(t.name)+'</b></div><button class="btn" data-play="'+safe(t.id)+'">再生</button></div>').join('')+
+      '</details>';
+    }).join('');
+    return '<details class="artist-group"><summary class="artist-heading">'+safe(artist)+' <span>'+count+'曲・'+albumNames.length+'アルバム</span></summary>'+albumHtml+'</details>';
+  }).join('');
+}
 async function addFiles(files){
   const audioFiles=[...files].filter(f=>f.type.startsWith('audio/')||/\.(mp3|m4a|aac|wav|flac|ogg)$/i.test(f.name));
   tracks=audioFiles.map((f,i)=>({id:(f.musicPath||f.webkitRelativePath||f.name)+'#'+i,name:metaFromName(f.name).name,artist:'情報を読み込み中…',album:'',blob:f,added:Date.now()}));
