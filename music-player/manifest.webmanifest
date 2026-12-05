@@ -2,8 +2,8 @@
   "name": "MY MUSIC Player",
   "short_name": "MY MUSIC",
   "lang": "ja",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/tsuri-diary/music-player/",
+  "scope": "/tsuri-diary/music-player/",
   "display": "standalone",
   "background_color": "#101116",
   "theme_color": "#101116",
@@ -15,5 +15,5 @@
       "purpose": "any maskable"
     }
   ],
-  "id": "./music-player/"
+  "id": "/tsuri-diary/music-player/"
 }
