@@ -136,7 +136,9 @@ async function initializeAutoBackup(){
  try{
   const state=await readBackupState();
   backupReady=true;
-  if(!state?.latest&&data.records.length+data.places.length+data.tackles.length+data.rods.length+data.reels.length>0){await writeAutoBackup(true)}
+  const hasData=data.records.length+data.places.length+data.tackles.length+data.rods.length+data.reels.length>0;
+  const currentJson=JSON.stringify(data),latestJson=state?.latest?.payload?JSON.stringify(state.latest.payload):"";
+  if(hasData&&currentJson!==latestJson)await writeAutoBackup(!state?.latest);
   renderBackupStatus();
  }catch(err){const status=$("backupStatus");if(status)status.textContent="自動バックアップを利用できません："+err.message}
 }
