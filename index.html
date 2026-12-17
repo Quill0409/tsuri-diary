@@ -288,6 +288,10 @@ $("exportJson").onclick=()=>dl("釣り日記バックアップ.json",JSON.string
 $("exportCsv").onclick=()=>{let keys=["date","pref","place","method","tide","wind","depth","temp","marks","markDepth","sonar","fish","count","size","weight","tackleId","jig","bait","memo"],q=v=>'"'+String(v??"").replaceAll('"','""')+'"';dl("釣り日記.csv",[keys.join(","),...data.records.map(r=>keys.map(k=>q(Array.isArray(r[k])?r[k].join("・"):r[k])).join(","))].join("\n"),"text/csv;charset=utf-8")};
 $("importBtn").onclick=()=>$("importFile").click();$("importFile").onchange=async e=>{try{data=JSON.parse(await e.target.files[0].text());data.records=data.records||[];data.places=data.places||[];data.tackles=data.tackles||[];data.rods=data.rods||[];data.reels=data.reels||[];saveData();updatePlaces();renderTackles();updateTackleOptions();renderHistory();alert("読み込みました")}catch{alert("ファイルを読み込めませんでした")}};
 updatePlaces();renderTackles();updateTackleOptions();renderHistory();
+$("restoreLatest").onclick=()=>restoreAutoBackup("latest");
+$("restorePrevious").onclick=()=>restoreAutoBackup("previous");
+initializeAutoBackup();
+renderBackupStatus();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js"));
 }
 </script></body></html>
