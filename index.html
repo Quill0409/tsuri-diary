@@ -79,8 +79,8 @@ input,select,textarea{width:100%;padding:11px;border:1px solid #cbd9dc;border-ra
 <section class="panel"><h2>登録済みロッド</h2><div id="rodList" class="hint">まだ登録されていません。</div></section>
 <section class="panel"><h2>登録済みリール</h2><div id="reelList" class="hint">まだ登録されていません。</div></section>
 </main>
-<main id="history" class="hidden"><section class="panel"><h2>釣行履歴</h2><div id="stats" class="stat"></div><div id="historyList"></div></section></main>
-<main id="backup" class="hidden"><section class="panel"><h2>データのバックアップ</h2><p class="hint">記録はこのブラウザ内に保存されます。端末変更・ブラウザデータ消去に備えて定期的に保存してください。</p><button class="secondary" id="exportJson">JSONで保存</button><button class="secondary" id="exportCsv">釣行記録をCSV保存</button><button class="secondary" id="importBtn">バックアップを読み込む</button><input id="importFile" type="file" accept=".json,application/json" class="hidden"><p class="hint">ポイントの座標・釣果データは公開されません。この試作版は端末内保存です。</p></section></main>
+<main id="history" class="hidden"><section class="panel"><h2>過去の記録</h2><div class="grid"><div><label for="historyPlaceFilter">釣り場所</label><select id="historyPlaceFilter"><option value="">すべての釣り場所</option></select></div><div><label for="historyYearFilter">年</label><select id="historyYearFilter"><option value="">すべての年</option></select></div></div><div id="stats" class="stat" style="margin-top:12px"></div><div id="historyList"></div></section></main>
+<main id="backup" class="hidden"><section class="panel"><h2>自動バックアップ</h2><p class="hint">釣行記録・写真・釣り場・ロッド・リール・タックルをまとめて端末内に自動保存します。最新1世代と直前1世代だけを保持し、古いバックアップが増え続けない方式です。</p><div id="backupStatus" class="hint">バックアップを確認しています…</div><button class="secondary" id="restoreLatest" disabled>最新バックアップから復元</button><button class="secondary" id="restorePrevious" disabled>前回バックアップから復元</button><h2 style="margin-top:20px">手動バックアップ</h2><button class="secondary" id="exportJson">JSONで保存</button><button class="secondary" id="exportCsv">釣行記録をCSV保存</button><button class="secondary" id="importBtn">JSONを読み込む</button><input id="importFile" type="file" accept=".json,application/json" class="hidden"><p class="hint">自動バックアップはこの端末内に保存されます。端末故障やブラウザデータ消去に備え、JSONの手動保存も定期的に行ってください。</p></section></main>
 <script>
 if(new URLSearchParams(location.search).has("recovery-check")){
 document.body.innerHTML=`<main style="max-width:680px;margin:20px auto;padding:20px;font-family:system-ui,sans-serif;color:#17343a;background:#fff;border-radius:16px;line-height:1.6"><h2>釣り日記 保存データ確認</h2><p style="background:#fff3d7;padding:12px;border-radius:10px">確認専用です。保存データの読み取りだけを行い、削除・変更・保存はしません。</p><div id="check-status">確認しています…</div><h3>localStorage</h3><div id="check-local"></div><h3>釣り日記データ</h3><div id="check-diary"></div><h3>IndexedDB</h3><div id="check-db"></div><p>この画面をスクショして送ってください。</p><button onclick="location.reload()">再確認</button></main>`;
@@ -96,7 +96,74 @@ try{if(indexedDB.databases){indexedDB.databases().then(a=>document.getElementByI
 const $=id=>document.getElementById(id);
 const prefs="北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県".split(" ");
 let data=JSON.parse(localStorage.getItem("tsuriDiary")||'{"records":[],"places":[],"tackles":[]}');data.records=data.records||[];data.places=data.places||[];data.tackles=data.tackles||[];data.rods=data.rods||[];data.reels=data.reels||[];data.records.forEach(r=>{if(!r.id)r.id=String(Date.now())+Math.random().toString(16).slice(2)});data.places.forEach(p=>{if(!p.id)p.id=String(Date.now())+Math.random().toString(16).slice(2)});
-const saveData=()=>localStorage.setItem("tsuriDiary",JSON.stringify(data));let selectedPhoto=null;let editingRecordId=null;let editingRodId=null;let editingReelId=null;let editingPlaceId=null;
+let backupDbPromise=null,backupWriteQueue=Promise.resolve(),backupReady=false;
+function openBackupDb(){
+ if(!("indexedDB" in window))return Promise.reject(new Error("このブラウザはIndexedDBに対応していません"));
+ if(!backupDbPromise)backupDbPromise=new Promise((resolve,reject)=>{const req=indexedDB.open("tsuriDiaryBackupDB",1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains("snapshots"))db.createObjectStore("snapshots",{keyPath:"id"})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error("バックアップ領域を開けません"))});
+ return backupDbPromise;
+}
+function backupSnapshot(){
+ return {savedAt:new Date().toISOString(),recordCount:data.records.length,placeCount:data.places.length,tackleCount:data.tackles.length,rodCount:data.rods.length,reelCount:data.reels.length,payload:JSON.parse(JSON.stringify(data))};
+}
+async function readBackupState(){
+ const db=await openBackupDb();return new Promise((resolve,reject)=>{const tx=db.transaction("snapshots","readonly"),req=tx.objectStore("snapshots").get("main");req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error)});
+}
+function writeAutoBackup(allowEmpty=false){
+ const snapshot=backupSnapshot();
+ backupWriteQueue=backupWriteQueue.then(async()=>{
+  const db=await openBackupDb();
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction("snapshots","readwrite"),store=tx.objectStore("snapshots"),get=store.get("main");
+   get.onsuccess=()=>{
+    const old=get.result||{id:"main",latest:null,previous:null};
+    if(!allowEmpty&&old.latest&&old.latest.recordCount>0&&snapshot.recordCount===0){
+     tx.abort();reject(new Error("釣行記録が0件になるため、自動バックアップを停止しました。既存バックアップを保護しています。"));return;
+    }
+    store.put({id:"main",latest:snapshot,previous:old.latest||old.previous||null});
+   };
+   get.onerror=()=>reject(get.error||new Error("既存バックアップを確認できません"));
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("バックアップ保存に失敗しました"));tx.onabort=()=>reject(tx.error||new Error("バックアップ保存を中止しました"));
+  });
+  renderBackupStatus();
+ }).catch(err=>{console.error(err);const status=$("backupStatus");if(status)status.textContent="自動バックアップに失敗："+err.message});
+ return backupWriteQueue;
+}
+function saveData(allowEmpty=false){
+ localStorage.setItem("tsuriDiary",JSON.stringify(data));
+ if(backupReady)writeAutoBackup(allowEmpty);
+}
+async function initializeAutoBackup(){
+ try{
+  const state=await readBackupState();
+  backupReady=true;
+  const hasData=data.records.length+data.places.length+data.tackles.length+data.rods.length+data.reels.length>0;
+  const currentJson=JSON.stringify(data),latestJson=state?.latest?.payload?JSON.stringify(state.latest.payload):"";
+  if(hasData&&currentJson!==latestJson)await writeAutoBackup(!state?.latest);
+  renderBackupStatus();
+ }catch(err){const status=$("backupStatus");if(status)status.textContent="自動バックアップを利用できません："+err.message}
+}
+async function restoreAutoBackup(which){
+ try{
+  const state=await readBackupState(),snapshot=state?.[which];
+  if(!snapshot?.payload){alert("復元できるバックアップがありません");return}
+  const label=which==="latest"?"最新バックアップ":"前回バックアップ";
+  if(!confirm(label+"（"+new Date(snapshot.savedAt).toLocaleString("ja-JP")+"）から復元しますか？現在のデータは置き換わります。"))return;
+  const restored=snapshot.payload;
+  if(!Array.isArray(restored.records)||!Array.isArray(restored.places)||!Array.isArray(restored.tackles)){alert("バックアップの形式が正しくありません");return}
+  data=restored;data.rods=data.rods||[];data.reels=data.reels||[];
+  localStorage.setItem("tsuriDiary",JSON.stringify(data));
+  await writeAutoBackup(true);updatePlaces();renderTackles();updateTackleOptions();renderHistory();$("restoreLatest").onclick=()=>restoreAutoBackup("latest");$("restorePrevious").onclick=()=>restoreAutoBackup("previous");initializeAutoBackup();renderBackupStatus();alert("バックアップから復元しました");
+ }catch(err){alert("復元に失敗しました："+err.message)}
+}
+function renderBackupStatus(){
+ const el=$("backupStatus");if(!el)return;
+ readBackupState().then(state=>{
+  const a=state?.latest,b=state?.previous;
+  el.textContent=a?"最新："+new Date(a.savedAt).toLocaleString("ja-JP")+" ／ 釣行"+a.recordCount+"件"+(b?"（前回分あり）":"（前回分なし）"):"自動バックアップはまだありません";
+  $("restoreLatest").disabled=!a;$("restorePrevious").disabled=!b;
+ }).catch(e=>{el.textContent="バックアップ状態を確認できません："+e.message});
+}
+let selectedPhoto=null;let editingRecordId=null;let editingRodId=null;let editingReelId=null;let editingPlaceId=null;
 let gpsPoints=[];
 async function compressPhoto(file){return new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const z=Math.min(1,1000/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*z);c.height=Math.round(img.height*z);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);resolve(c.toDataURL("image/jpeg",.65))};img.onerror=reject;img.src=url})}
 $("fishPhoto").onchange=async e=>{const file=e.target.files[0];if(!file){selectedPhoto=null;$("photoPreview").textContent="";return}try{selectedPhoto=await compressPhoto(file);$("photoPreview").textContent="写真を選択しました"}catch{alert("写真を読み込めませんでした")}};
@@ -167,16 +234,33 @@ $("comboList").onclick=e=>{const b=e.target.closest("[data-delete-combo]");if(!b
 $("rodList").onclick=e=>{const edit=e.target.closest("[data-edit-rod]");if(edit){const t=data.rods.find(x=>x.id===edit.dataset.editRod);if(!t)return;editingRodId=t.id;$("rodName").value=t.name||"";$("rodLength").value=t.length||"";$("rodJig").value=t.jig||"";$("addRod").textContent="ロッドを更新";$("cancelRodEdit").classList.remove("hidden");document.querySelector('[data-tab="tackleRegister"]').click();return}const b=e.target.closest("[data-delete-rod]");if(!b)return;if(!confirm("このロッドを削除しますか？"))return;data.rods=data.rods.filter(t=>t.id!==b.dataset.deleteRod);saveData();renderTackles();updateTackleOptions()};
 $("reelList").onclick=e=>{const edit=e.target.closest("[data-edit-reel]");if(edit){const t=data.reels.find(x=>x.id===edit.dataset.editReel);if(!t)return;editingReelId=t.id;$("reelName").value=t.name||"";$("reelGear").value=t.gear||"";$("reelDrag").value=t.drag||"";$("reelRetrieve").value=t.retrieve||"";$("addReel").textContent="リールを更新";$("cancelReelEdit").classList.remove("hidden");document.querySelector('[data-tab="tackleRegister"]').click();return}const b=e.target.closest("[data-delete-reel]");if(!b)return;if(!confirm("このリールを削除しますか？"))return;data.reels=data.reels.filter(t=>t.id!==b.dataset.deleteReel);saveData();renderTackles();updateTackleOptions()};
 document.querySelectorAll("[data-gear-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-gear-tab]").forEach(x=>x.classList.toggle("active",x===b));$("rodPanel").classList.toggle("hidden",b.dataset.gearTab!=="rods");$("reelPanel").classList.toggle("hidden",b.dataset.gearTab!=="reels")});
+function updateHistoryFilters(){
+ const placeSelect=$("historyPlaceFilter"),yearSelect=$("historyYearFilter");
+ const oldPlace=placeSelect.value,oldYear=yearSelect.value;
+ const places=[...new Map(data.places.map(p=>[p.pref+"|||"+p.name,p])).values()]
+  .sort((a,b)=>(a.pref+" "+a.name).localeCompare(b.pref+" "+b.name,"ja"));
+ placeSelect.innerHTML='<option value="">すべての釣り場所</option>'+places.map(p=>{const value=p.pref+"|||"+p.name;return '<option value="'+value.replaceAll('"','&quot;')+'">'+p.pref+' '+p.name+'</option>'}).join("");
+ if([...placeSelect.options].some(o=>o.value===oldPlace))placeSelect.value=oldPlace;
+ const years=[...new Set(data.records.map(r=>(r.date||"").slice(0,4)).filter(y=>/^\\d{4}$/.test(y)))].sort((a,b)=>b.localeCompare(a));
+ yearSelect.innerHTML='<option value="">すべての年</option>'+years.map(y=>'<option value="'+y+'">'+y+'年</option>').join("");
+ if([...yearSelect.options].some(o=>o.value===oldYear))yearSelect.value=oldYear;
+}
+$("historyPlaceFilter").onchange=renderHistory;
+$("historyYearFilter").onchange=renderHistory;
 function renderHistory(){
- $("stats").innerHTML='<span>釣行 '+data.records.length+'回</span><span>釣り場 '+data.places.length+'か所</span><span>釣果記録 '+data.records.reduce((n,r)=>n+((r.fishes||[]).length||(r.fish?1:0)),0)+'件</span>';
- $("historyList").innerHTML=data.records.slice().reverse().map(r=>{
+ updateHistoryFilters();
+ const selectedPlace=$("historyPlaceFilter").value,selectedYear=$("historyYearFilter").value;
+ const records=data.records.filter(r=>(!selectedYear||(r.date||"").startsWith(selectedYear))&&(!selectedPlace||(r.pref+"|||"+r.place)===selectedPlace));
+ $("stats").innerHTML='<span>表示中 '+records.length+'回</span><span>釣果記録 '+records.reduce((n,r)=>n+((r.fishes||[]).length||(r.fish?1:0)),0)+'件</span>';
+ $("historyList").innerHTML=records.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(r=>{
   const fishes=r.fishes?.length?r.fishes:(r.fish?[{fish:r.fish,count:r.count,size:r.size,weight:r.weight,jig:r.jig||r.lure,bait:r.bait,tackleId:r.tackleId}]:[]);
   const methods=Array.isArray(r.method)?r.method.join("・"):r.method||"";
   const gps=(r.gpsPoints||[]).length?'<br><small>GPS：'+r.gpsPoints.map(p=>p.type+" "+Number(p.lat).toFixed(5)+", "+Number(p.lon).toFixed(5)+(p.memo?"／"+p.memo:"")).join("；")+'</small>':"";
   const photo=r.photoData?'<br><img src="'+r.photoData+'" alt="釣果写真" style="max-width:100%;max-height:220px;border-radius:10px;margin-top:8px">':"";
   const catchText=fishes.length?fishes.map(f=>(f.fish||"魚種未入力")+' '+(f.count||"—")+'匹 '+(f.size?"最大"+f.size+"cm ":"")+(f.weight?f.weight+"g ":"")+(f.jig?"／ジグ："+f.jig+" ":"")+(f.bait?"／エサ："+f.bait:"")).join("<br>"):"釣果記録なし";
-  const timeRange=(r.date||"")+((r.startTime)?" "+r.startTime:"")+" ～ "+(r.endDate||r.date||"")+((r.endTime)?" "+r.endTime:"");return '<div class="entry"><b>'+timeRange+'｜'+(r.pref||"")+' '+(r.place||"釣り場未設定")+'｜'+methods+'</b><br><small>潮回り：'+(r.tide||"未記録")+'／風：'+(r.wind||"—")+'m/s／水深：'+(r.depth||"—")+'m／水温：'+(r.temp||"—")+'℃</small><br><small>魚探反応：'+((r.marks||[]).join("・")||"なし")+' '+(r.sonar||"")+'</small><br><b>釣果</b><br>'+catchText+'<br><small>メモ：'+(r.memo||"なし")+'</small>'+gps+photo+'<br><button class="secondary" data-edit-record="'+r.id+'">編集</button><button class="secondary" data-delete-record="'+r.id+'">削除</button></div>';
- }).join("")||"記録はまだありません。";
+  const timeRange=(r.date||"")+((r.startTime)?" "+r.startTime:"")+" ～ "+(r.endDate||r.date||"")+((r.endTime)?" "+r.endTime:"");
+  return '<div class="entry"><b>'+timeRange+'｜'+(r.pref||"")+' '+(r.place||"釣り場未設定")+'｜'+methods+'</b><br><small>潮回り：'+(r.tide||"未記録")+'／風：'+(r.wind||"—")+'m/s／水深：'+(r.depth||"—")+'m／水温：'+(r.temp||"—")+'℃</small><br><small>魚探反応：'+((r.marks||[]).join("・")||"なし")+' '+(r.sonar||"")+'</small><br><b>釣果</b><br>'+catchText+'<br><small>メモ：'+(r.memo||"なし")+'</small>'+gps+photo+'<br><button class="secondary" data-edit-record="'+r.id+'">編集</button><button class="secondary" data-delete-record="'+r.id+'">削除</button></div>';
+ }).join("")||"該当する記録はありません。";
 }
 function editRecord(id){
  const r=data.records.find(x=>x.id===id);if(!r)return;
@@ -196,7 +280,7 @@ $("historyList").onclick=e=>{
  const edit=e.target.closest("[data-edit-record]");if(edit){editRecord(edit.dataset.editRecord);return}
  const b=e.target.closest("[data-delete-record]");if(!b)return;
  if(!confirm("この釣行記録を削除しますか？削除した記録は元に戻せません。"))return;
- data.records=data.records.filter(r=>r.id!==b.dataset.deleteRecord);saveData();renderHistory();
+ data.records=data.records.filter(r=>r.id!==b.dataset.deleteRecord);saveData(true);renderHistory();
 };
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));["record","places","tackleRegister","tackleManage","history","backup"].forEach(id=>$(id).classList.toggle("hidden",id!==b.dataset.tab));if(b.dataset.tab==="history")renderHistory();if(b.dataset.tab==="places")updatePlaces();if(b.dataset.tab==="tackleRegister"||b.dataset.tab==="tackleManage"){renderTackles();updateTackleOptions()}});
 function dl(name,txt,type){let a=document.createElement("a"),u=URL.createObjectURL(new Blob([txt],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
