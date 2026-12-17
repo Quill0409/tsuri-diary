@@ -79,7 +79,7 @@ input,select,textarea{width:100%;padding:11px;border:1px solid #cbd9dc;border-ra
 <section class="panel"><h2>登録済みロッド</h2><div id="rodList" class="hint">まだ登録されていません。</div></section>
 <section class="panel"><h2>登録済みリール</h2><div id="reelList" class="hint">まだ登録されていません。</div></section>
 </main>
-<main id="history" class="hidden"><section class="panel"><h2>釣行履歴</h2><div id="stats" class="stat"></div><div id="historyList"></div></section></main>
+<main id="history" class="hidden"><section class="panel"><h2>過去の記録</h2><div class="grid"><div><label for="historyPlaceFilter">釣り場所</label><select id="historyPlaceFilter"><option value="">すべての釣り場所</option></select></div><div><label for="historyYearFilter">年</label><select id="historyYearFilter"><option value="">すべての年</option></select></div></div><div id="stats" class="stat" style="margin-top:12px"></div><div id="historyList"></div></section></main>
 <main id="backup" class="hidden"><section class="panel"><h2>データのバックアップ</h2><p class="hint">記録はこのブラウザ内に保存されます。端末変更・ブラウザデータ消去に備えて定期的に保存してください。</p><button class="secondary" id="exportJson">JSONで保存</button><button class="secondary" id="exportCsv">釣行記録をCSV保存</button><button class="secondary" id="importBtn">バックアップを読み込む</button><input id="importFile" type="file" accept=".json,application/json" class="hidden"><p class="hint">ポイントの座標・釣果データは公開されません。この試作版は端末内保存です。</p></section></main>
 <script>
 if(new URLSearchParams(location.search).has("recovery-check")){
@@ -167,16 +167,33 @@ $("comboList").onclick=e=>{const b=e.target.closest("[data-delete-combo]");if(!b
 $("rodList").onclick=e=>{const edit=e.target.closest("[data-edit-rod]");if(edit){const t=data.rods.find(x=>x.id===edit.dataset.editRod);if(!t)return;editingRodId=t.id;$("rodName").value=t.name||"";$("rodLength").value=t.length||"";$("rodJig").value=t.jig||"";$("addRod").textContent="ロッドを更新";$("cancelRodEdit").classList.remove("hidden");document.querySelector('[data-tab="tackleRegister"]').click();return}const b=e.target.closest("[data-delete-rod]");if(!b)return;if(!confirm("このロッドを削除しますか？"))return;data.rods=data.rods.filter(t=>t.id!==b.dataset.deleteRod);saveData();renderTackles();updateTackleOptions()};
 $("reelList").onclick=e=>{const edit=e.target.closest("[data-edit-reel]");if(edit){const t=data.reels.find(x=>x.id===edit.dataset.editReel);if(!t)return;editingReelId=t.id;$("reelName").value=t.name||"";$("reelGear").value=t.gear||"";$("reelDrag").value=t.drag||"";$("reelRetrieve").value=t.retrieve||"";$("addReel").textContent="リールを更新";$("cancelReelEdit").classList.remove("hidden");document.querySelector('[data-tab="tackleRegister"]').click();return}const b=e.target.closest("[data-delete-reel]");if(!b)return;if(!confirm("このリールを削除しますか？"))return;data.reels=data.reels.filter(t=>t.id!==b.dataset.deleteReel);saveData();renderTackles();updateTackleOptions()};
 document.querySelectorAll("[data-gear-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-gear-tab]").forEach(x=>x.classList.toggle("active",x===b));$("rodPanel").classList.toggle("hidden",b.dataset.gearTab!=="rods");$("reelPanel").classList.toggle("hidden",b.dataset.gearTab!=="reels")});
+function updateHistoryFilters(){
+ const placeSelect=$("historyPlaceFilter"),yearSelect=$("historyYearFilter");
+ const oldPlace=placeSelect.value,oldYear=yearSelect.value;
+ const places=[...new Map(data.places.map(p=>[p.pref+"|||"+p.name,p])).values()]
+  .sort((a,b)=>(a.pref+" "+a.name).localeCompare(b.pref+" "+b.name,"ja"));
+ placeSelect.innerHTML='<option value="">すべての釣り場所</option>'+places.map(p=>{const value=p.pref+"|||"+p.name;return '<option value="'+value.replaceAll('"','&quot;')+'">'+p.pref+' '+p.name+'</option>'}).join("");
+ if([...placeSelect.options].some(o=>o.value===oldPlace))placeSelect.value=oldPlace;
+ const years=[...new Set(data.records.map(r=>(r.date||"").slice(0,4)).filter(y=>/^\\d{4}$/.test(y)))].sort((a,b)=>b.localeCompare(a));
+ yearSelect.innerHTML='<option value="">すべての年</option>'+years.map(y=>'<option value="'+y+'">'+y+'年</option>').join("");
+ if([...yearSelect.options].some(o=>o.value===oldYear))yearSelect.value=oldYear;
+}
+$("historyPlaceFilter").onchange=renderHistory;
+$("historyYearFilter").onchange=renderHistory;
 function renderHistory(){
- $("stats").innerHTML='<span>釣行 '+data.records.length+'回</span><span>釣り場 '+data.places.length+'か所</span><span>釣果記録 '+data.records.reduce((n,r)=>n+((r.fishes||[]).length||(r.fish?1:0)),0)+'件</span>';
- $("historyList").innerHTML=data.records.slice().reverse().map(r=>{
+ updateHistoryFilters();
+ const selectedPlace=$("historyPlaceFilter").value,selectedYear=$("historyYearFilter").value;
+ const records=data.records.filter(r=>(!selectedYear||(r.date||"").startsWith(selectedYear))&&(!selectedPlace||(r.pref+"|||"+r.place)===selectedPlace));
+ $("stats").innerHTML='<span>表示中 '+records.length+'回</span><span>釣果記録 '+records.reduce((n,r)=>n+((r.fishes||[]).length||(r.fish?1:0)),0)+'件</span>';
+ $("historyList").innerHTML=records.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(r=>{
   const fishes=r.fishes?.length?r.fishes:(r.fish?[{fish:r.fish,count:r.count,size:r.size,weight:r.weight,jig:r.jig||r.lure,bait:r.bait,tackleId:r.tackleId}]:[]);
   const methods=Array.isArray(r.method)?r.method.join("・"):r.method||"";
   const gps=(r.gpsPoints||[]).length?'<br><small>GPS：'+r.gpsPoints.map(p=>p.type+" "+Number(p.lat).toFixed(5)+", "+Number(p.lon).toFixed(5)+(p.memo?"／"+p.memo:"")).join("；")+'</small>':"";
   const photo=r.photoData?'<br><img src="'+r.photoData+'" alt="釣果写真" style="max-width:100%;max-height:220px;border-radius:10px;margin-top:8px">':"";
   const catchText=fishes.length?fishes.map(f=>(f.fish||"魚種未入力")+' '+(f.count||"—")+'匹 '+(f.size?"最大"+f.size+"cm ":"")+(f.weight?f.weight+"g ":"")+(f.jig?"／ジグ："+f.jig+" ":"")+(f.bait?"／エサ："+f.bait:"")).join("<br>"):"釣果記録なし";
-  const timeRange=(r.date||"")+((r.startTime)?" "+r.startTime:"")+" ～ "+(r.endDate||r.date||"")+((r.endTime)?" "+r.endTime:"");return '<div class="entry"><b>'+timeRange+'｜'+(r.pref||"")+' '+(r.place||"釣り場未設定")+'｜'+methods+'</b><br><small>潮回り：'+(r.tide||"未記録")+'／風：'+(r.wind||"—")+'m/s／水深：'+(r.depth||"—")+'m／水温：'+(r.temp||"—")+'℃</small><br><small>魚探反応：'+((r.marks||[]).join("・")||"なし")+' '+(r.sonar||"")+'</small><br><b>釣果</b><br>'+catchText+'<br><small>メモ：'+(r.memo||"なし")+'</small>'+gps+photo+'<br><button class="secondary" data-edit-record="'+r.id+'">編集</button><button class="secondary" data-delete-record="'+r.id+'">削除</button></div>';
- }).join("")||"記録はまだありません。";
+  const timeRange=(r.date||"")+((r.startTime)?" "+r.startTime:"")+" ～ "+(r.endDate||r.date||"")+((r.endTime)?" "+r.endTime:"");
+  return '<div class="entry"><b>'+timeRange+'｜'+(r.pref||"")+' '+(r.place||"釣り場未設定")+'｜'+methods+'</b><br><small>潮回り：'+(r.tide||"未記録")+'／風：'+(r.wind||"—")+'m/s／水深：'+(r.depth||"—")+'m／水温：'+(r.temp||"—")+'℃</small><br><small>魚探反応：'+((r.marks||[]).join("・")||"なし")+' '+(r.sonar||"")+'</small><br><b>釣果</b><br>'+catchText+'<br><small>メモ：'+(r.memo||"なし")+'</small>'+gps+photo+'<br><button class="secondary" data-edit-record="'+r.id+'">編集</button><button class="secondary" data-delete-record="'+r.id+'">削除</button></div>';
+ }).join("")||"該当する記録はありません。";
 }
 function editRecord(id){
  const r=data.records.find(x=>x.id===id);if(!r)return;
