@@ -82,6 +82,17 @@ input,select,textarea{width:100%;padding:11px;border:1px solid #cbd9dc;border-ra
 <main id="history" class="hidden"><section class="panel"><h2>釣行履歴</h2><div id="stats" class="stat"></div><div id="historyList"></div></section></main>
 <main id="backup" class="hidden"><section class="panel"><h2>データのバックアップ</h2><p class="hint">記録はこのブラウザ内に保存されます。端末変更・ブラウザデータ消去に備えて定期的に保存してください。</p><button class="secondary" id="exportJson">JSONで保存</button><button class="secondary" id="exportCsv">釣行記録をCSV保存</button><button class="secondary" id="importBtn">バックアップを読み込む</button><input id="importFile" type="file" accept=".json,application/json" class="hidden"><p class="hint">ポイントの座標・釣果データは公開されません。この試作版は端末内保存です。</p></section></main>
 <script>
+if(new URLSearchParams(location.search).has("recovery-check")){
+document.body.innerHTML=`<main style="max-width:680px;margin:20px auto;padding:20px;font-family:system-ui,sans-serif;color:#17343a;background:#fff;border-radius:16px;line-height:1.6"><h2>釣り日記 保存データ確認</h2><p style="background:#fff3d7;padding:12px;border-radius:10px">確認専用です。保存データの読み取りだけを行い、削除・変更・保存はしません。</p><div id="check-status">確認しています…</div><h3>localStorage</h3><div id="check-local"></div><h3>釣り日記データ</h3><div id="check-diary"></div><h3>IndexedDB</h3><div id="check-db"></div><p>この画面をスクショして送ってください。</p><button onclick="location.reload()">再確認</button></main>`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+try{const rows=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),v=localStorage.getItem(k);rows.push({key:k,value:v,chars:v?.length??0})}
+document.getElementById("check-status").textContent="読み取り完了："+rows.length+"個のキー";
+document.getElementById("check-local").innerHTML=rows.length?rows.map(x=>'<p style="border:1px solid #ccd;padding:10px;border-radius:8px"><b>'+esc(x.key)+'</b><br>文字数：'+x.chars.toLocaleString()+'</p>').join(""):"localStorageは空です";
+const t=rows.find(x=>x.key==="tsuriDiary");if(!t)document.getElementById("check-diary").textContent="tsuriDiaryキーが見つかりません";else{try{const d=JSON.parse(t.value||"{}");document.getElementById("check-diary").innerHTML="<pre>"+esc(["records","places","tackles","rods","reels"].map(k=>k+": "+(Array.isArray(d[k])?d[k].length:"項目なし")).join("\\n"))+"</pre><p>データ文字数："+t.chars.toLocaleString()+"</p>"}catch(e){document.getElementById("check-diary").textContent="JSON解析エラー："+e}}
+}catch(e){document.getElementById("check-status").textContent="読み取りエラー："+e}
+try{if(indexedDB.databases){indexedDB.databases().then(a=>document.getElementById("check-db").textContent=a.length?a.map(x=>x.name+" (v"+x.version+")").join(" / "):"データベースなし").catch(e=>document.getElementById("check-db").textContent="確認不可："+e)}else document.getElementById("check-db").textContent="このブラウザでは一覧取得に未対応"}catch(e){document.getElementById("check-db").textContent="確認不可："+e}
+}else{
+
 const $=id=>document.getElementById(id);
 const prefs="北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県".split(" ");
 let data=JSON.parse(localStorage.getItem("tsuriDiary")||'{"records":[],"places":[],"tackles":[]}');data.records=data.records||[];data.places=data.places||[];data.tackles=data.tackles||[];data.rods=data.rods||[];data.reels=data.reels||[];data.records.forEach(r=>{if(!r.id)r.id=String(Date.now())+Math.random().toString(16).slice(2)});data.places.forEach(p=>{if(!p.id)p.id=String(Date.now())+Math.random().toString(16).slice(2)});
@@ -194,4 +205,5 @@ $("exportCsv").onclick=()=>{let keys=["date","pref","place","method","tide","win
 $("importBtn").onclick=()=>$("importFile").click();$("importFile").onchange=async e=>{try{data=JSON.parse(await e.target.files[0].text());data.records=data.records||[];data.places=data.places||[];data.tackles=data.tackles||[];data.rods=data.rods||[];data.reels=data.reels||[];saveData();updatePlaces();renderTackles();updateTackleOptions();renderHistory();alert("読み込みました")}catch{alert("ファイルを読み込めませんでした")}};
 updatePlaces();renderTackles();updateTackleOptions();renderHistory();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js"));
+}
 </script></body></html>
