@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>釣り日記 保存データ確認</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#eef4f5;color:#123036;margin:0;padding:20px;line-height:1.6}
+main{max-width:680px;margin:auto;background:white;border-radius:16px;padding:20px;box-shadow:0 4px 18px #0001}
+h1{font-size:1.35rem} .warn{background:#fff3d7;padding:12px;border-radius:10px}
+.item{border:1px solid #d7e2e4;border-radius:10px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
+.label{font-weight:700}.muted{color:#52666a;font-size:.9rem}
+.good{color:#087443}.bad{color:#b42318}
+button{padding:12px 16px;border:0;border-radius:9px;background:#0b5964;color:white;font-size:1rem}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6f7;padding:10px;border-radius:8px}
+</style>
+</head>
+<body><main>
+<h1>釣り日記 保存データ確認</h1>
+<p class="warn"><b>確認専用ページです。</b>保存データの読み取りだけを行います。削除・変更・保存は一切しません。</p>
+<div id="status">確認しています…</div>
+<h2>localStorage の内容</h2><div id="local"></div>
+<h2>釣り日記データの判定</h2><div id="diary"></div>
+<h2>IndexedDB のデータベース名</h2><div id="db"></div>
+<p class="muted">この画面のスクリーンショットを送ってください。個々の釣行内容は表示しません。</p>
+<button onclick="location.reload()">再確認</button>
+</main>
+<script>
+(()=> {
+ const status=document.getElementById('status'), local=document.getElementById('local'), diary=document.getElementById('diary'), db=document.getElementById('db');
+ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ try {
+  const rows=[];
+  for(let i=0;i<localStorage.length;i++){
+   const k=localStorage.key(i),v=localStorage.getItem(k);
+   rows.push({key:k,chars:v?.length??0,value:v});
+  }
+  status.innerHTML='<p class="good">読み取り完了：'+rows.length+' 個のキーを確認しました。</p>';
+  local.innerHTML=rows.length?rows.map(x=>'<div class="item"><span class="label">'+esc(x.key)+'</span><br>保存文字数：'+x.chars.toLocaleString()+'</div>').join(''):'<p>localStorage は空です。</p>';
+  const t=rows.find(x=>x.key==='tsuriDiary');
+  if(!t){diary.innerHTML='<p class="bad">tsuriDiary キーが見つかりません。</p>';}
+  else {
+   try{
+    const d=JSON.parse(t.value||'{}');
+    const counts=['records','places','tackles','rods','reels'].map(k=>k+': '+(Array.isArray(d[k])?d[k].length:'項目なし'));
+    diary.innerHTML='<div class="item"><p class="good">tsuriDiary を発見。JSONとして読み取れました。</p><pre>'+esc(counts.join('\n'))+'</pre><p>データ全体の文字数：'+t.chars.toLocaleString()+'</p></div>';
+   }catch(e){diary.innerHTML='<p class="bad">tsuriDiary はありますが、JSONとして読み取れません。</p><pre>'+esc(String(e))+'</pre>';}
+  }
+ }catch(e){status.innerHTML='<p class="bad">読み取りエラー：'+esc(e)+'</p>';}
+ try{
+  if(indexedDB.databases){
+   indexedDB.databases().then(list=>{db.innerHTML=list.length?list.map(x=>'<div class="item">'+esc(x.name||'(名前なし)')+' '+(x.version?' / version '+x.version:'')+'</div>').join(''):'<p>IndexedDB データベースは見つかりません。</p>';}).catch(e=>db.textContent='確認できません：'+e);
+  }else db.textContent='このブラウザはデータベース一覧表示に未対応です。';
+ }catch(e){db.textContent='確認できません：'+e;}
+})();
+</script></body></html>
